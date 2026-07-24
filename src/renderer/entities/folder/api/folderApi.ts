@@ -1,0 +1,22 @@
+import type { Folder } from '../model/types';
+
+interface FolderRowDto {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
+function toFolder(row: FolderRowDto): Folder {
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.created_at,
+  };
+}
+
+export const folderApi = {
+  list: async (): Promise<Folder[]> => {
+    const rows = (await window.api.folders.list()) as FolderRowDto[];
+    return rows.map(toFolder);
+  },
+};

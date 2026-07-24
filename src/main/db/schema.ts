@@ -1,0 +1,58 @@
+import type Database from 'better-sqlite3';
+
+export function applySchema(db: Database.Database): void {
+  db.pragma('foreign_keys = ON');
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS folders (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tags (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE
+    );
+
+    CREATE TABLE IF NOT EXISTS meetings (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      folder_id TEXT REFERENCES folders(id) ON DELETE SET NULL,
+      transcript TEXT,
+      summary TEXT,
+      notes TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS meeting_tags (
+      meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+      tag_id TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+      PRIMARY KEY (meeting_id, tag_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS recording_segments (
+      id TEXT PRIMARY KEY,
+      meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+      file_path TEXT NOT NULL,
+      order_index INTEGER NOT NULL,
+      transcript_text TEXT,
+      started_at TEXT NOT NULL,
+      ended_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS action_items (
+      id TEXT PRIMARY KEY,
+      meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      jira_issue_key TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_meetings_folder_id ON meetings(folder_id);
+    CREATE INDEX IF NOT EXISTS idx_meetings_created_at ON meetings(created_at);
+    CREATE INDEX IF NOT EXISTS idx_recording_segments_meeting_id ON recording_segments(meeting_id);
+    CREATE INDEX IF NOT EXISTS idx_action_items_meeting_id ON action_items(meeting_id);
+  `);
+}
