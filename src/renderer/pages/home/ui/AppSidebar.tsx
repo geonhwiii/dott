@@ -49,7 +49,7 @@ export function AppSidebar({
   return (
     <Sidebar className="app-drag" variant="floating">
       <div className="app-no-drag flex h-full flex-col">
-        <SidebarHeader className="gap-3 p-3">
+        <SidebarHeader className="gap-3 px-3">
           <Logo size="lg" />
           <RecordButton onFinished={onRecordingFinished} />
         </SidebarHeader>

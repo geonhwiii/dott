@@ -77,10 +77,8 @@ export function HomePage() {
         onSaveNickname={saveNickname}
       />
       <SidebarInset className="min-h-0">
-        {/* Scoped to the content pane only — the sidebar clears the traffic
-            lights and handles its own drag area via its top padding. */}
-        <div className="app-drag flex h-11 shrink-0 items-center px-3">
-          <SidebarTrigger className="app-no-drag" />
+        <div className="app-drag flex h-11 shrink-0 items-center">
+          <SidebarTrigger className="app-no-drag size-8" />
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           {selectedMeeting ? (
