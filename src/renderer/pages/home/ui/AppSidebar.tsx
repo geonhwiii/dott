@@ -1,9 +1,9 @@
-import { Plus } from 'reicon-react/icons/Plus';
-import { Settings } from 'reicon-react/icons/Settings';
-import { Folder as FolderIcon } from 'reicon-react/icons/Folder';
-import { Home5 } from 'reicon-react/icons/Home5';
-import type { Folder } from '@/renderer/entities/folder';
-import { RecordButton } from '@/renderer/features/record-meeting';
+import { Plus } from "reicon-react/icons/Plus";
+import { Settings } from "reicon-react/icons/Settings";
+import { Folder as FolderIcon } from "reicon-react/icons/Folder";
+import { Home5 } from "reicon-react/icons/Home5";
+import type { Folder } from "@/renderer/entities/folder";
+import { RecordButton } from "@/renderer/features/record-meeting";
 import {
   Sidebar,
   SidebarContent,
@@ -15,11 +15,11 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from '@/renderer/shared/ui/sidebar';
-import { Button } from '@/renderer/shared/ui/button';
-import { Logo } from '@/renderer/shared/ui/logo';
-import { CreateFolderDialog } from './CreateFolderDialog';
-import { SettingsDialog } from './SettingsDialog';
+} from "@/renderer/shared/ui/sidebar";
+import { Button } from "@/renderer/shared/ui/button";
+import { Logo } from "@/renderer/shared/ui/logo";
+import { CreateFolderDialog } from "./CreateFolderDialog";
+import { SettingsDialog } from "./SettingsDialog";
 
 interface AppSidebarProps {
   nickname: string;
@@ -47,15 +47,10 @@ export function AppSidebar({
   onSaveNickname,
 }: AppSidebarProps) {
   return (
-    // Full-height, no outer margin — flush with the window's left/top/bottom
-    // edges. The only padding is pt-11 to clear the native inset traffic
-    // lights (Sidebar renders as `fixed inset-y-0`, so padding here — not
-    // layout position in HomePage — is what actually pushes content down),
-    // and that gap stays draggable so the window can still be moved from it.
-    <Sidebar className="app-drag pt-11">
+    <Sidebar className="app-drag" variant="floating">
       <div className="app-no-drag flex h-full flex-col">
         <SidebarHeader className="gap-3 p-3">
-          <Logo size="sm" className="px-1" />
+          <Logo size="lg" />
           <RecordButton onFinished={onRecordingFinished} />
         </SidebarHeader>
         <SidebarContent>
