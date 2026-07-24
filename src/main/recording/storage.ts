@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { getVaultPath } from '../vault/settings';
+
+function requireVaultPath(): string {
+  const vaultPath = getVaultPath();
+  if (!vaultPath) {
+    throw new Error('Vault가 선택되지 않았습니다');
+  }
+  return vaultPath;
+}
+
+export function saveSegmentFile(meetingId: string, orderIndex: number, bytes: Uint8Array): string {
+  const relativePath = path.join('recordings', meetingId, `segment-${orderIndex}.webm`);
+  const absolutePath = path.join(requireVaultPath(), relativePath);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+  fs.writeFileSync(absolutePath, bytes);
+  return relativePath;
+}
+
+export function resolveSegmentPath(relativePath: string): string {
+  return path.join(requireVaultPath(), relativePath);
+}

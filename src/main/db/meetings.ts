@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { getDatabase } from './index';
 
 export interface MeetingRow {
@@ -15,4 +16,30 @@ export function listMeetings(): MeetingRow[] {
   return getDatabase()
     .prepare('SELECT * FROM meetings ORDER BY created_at DESC')
     .all() as MeetingRow[];
+}
+
+export function createMeeting(title: string): MeetingRow {
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  getDatabase()
+    .prepare(
+      'INSERT INTO meetings (id, title, folder_id, transcript, summary, notes, created_at, updated_at) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?)',
+    )
+    .run(id, title, now, now);
+  return {
+    id,
+    title,
+    folder_id: null,
+    transcript: null,
+    summary: null,
+    notes: null,
+    created_at: now,
+    updated_at: now,
+  };
+}
+
+export function updateMeetingTranscript(meetingId: string, transcript: string): void {
+  getDatabase()
+    .prepare('UPDATE meetings SET transcript = ?, updated_at = ? WHERE id = ?')
+    .run(transcript, new Date().toISOString(), meetingId);
 }

@@ -11,6 +11,23 @@ const api = {
   folders: {
     list: () => ipcRenderer.invoke('folders:list'),
   },
+  recording: {
+    start: () => ipcRenderer.invoke('recording:start') as Promise<{ id: string; title: string }>,
+    saveSegment: (input: {
+      meetingId: string;
+      orderIndex: number;
+      buffer: ArrayBuffer;
+      startedAt: string;
+      endedAt: string;
+    }) => ipcRenderer.invoke('recording:saveSegment', input) as Promise<void>,
+    finish: (meetingId: string) =>
+      ipcRenderer.invoke('recording:finish', meetingId) as Promise<string>,
+  },
+  settings: {
+    hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,
+    setOpenAiKey: (key: string) =>
+      ipcRenderer.invoke('settings:setOpenAiKey', key) as Promise<void>,
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

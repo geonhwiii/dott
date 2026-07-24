@@ -1,6 +1,8 @@
 import { useVault } from '@/renderer/entities/vault';
 import { useMeetings } from '@/renderer/entities/meeting';
 import { SelectVaultPrompt } from '@/renderer/features/select-vault';
+import { RecordButton } from '@/renderer/features/record-meeting';
+import { OpenAiKeyForm, useOpenAiKeyStatus } from '@/renderer/features/manage-settings';
 import {
   Empty,
   EmptyHeader,
@@ -10,9 +12,10 @@ import {
 
 export function HomePage() {
   const { vault, loading: vaultLoading, chooseVault } = useVault();
-  const { meetings, loading: meetingsLoading } = useMeetings(vault.path);
+  const { meetings, loading: meetingsLoading, refetch } = useMeetings(vault.path);
+  const { hasKey, saveKey } = useOpenAiKeyStatus();
 
-  if (vaultLoading) {
+  if (vaultLoading || hasKey === null) {
     return null;
   }
 
@@ -20,8 +23,17 @@ export function HomePage() {
     return <SelectVaultPrompt onChoose={chooseVault} />;
   }
 
+  if (!hasKey) {
+    return <OpenAiKeyForm onSaved={saveKey} />;
+  }
+
   return (
     <div className="min-h-screen bg-background p-8">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-lg font-semibold">Dott</h1>
+        <RecordButton onFinished={refetch} />
+      </div>
+
       {!meetingsLoading && meetings.length === 0 ? (
         <Empty>
           <EmptyHeader>
