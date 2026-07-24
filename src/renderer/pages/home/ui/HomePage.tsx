@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useVault } from "@/renderer/entities/vault";
-import { useMeetings } from "@/renderer/entities/meeting";
+import { useMeetings, meetingApi } from "@/renderer/entities/meeting";
 import { useFolders } from "@/renderer/entities/folder";
 import { useProfile } from "@/renderer/entities/profile";
 import { useOpenAiKeyStatus } from "@/renderer/features/manage-settings";
+import { RecorderProvider, RecordingIsland } from "@/renderer/features/record-meeting";
 import {
   SidebarProvider,
   SidebarInset,
@@ -43,6 +44,11 @@ export function HomePage() {
     [meetings, selectedMeetingId],
   );
 
+  const handleCreateMeeting = async (title: string, meetingDate: string) => {
+    await meetingApi.createManual(title, meetingDate);
+    await refetch();
+  };
+
   if (vaultLoading || hasKey === null || profileLoading) {
     return null;
   }
@@ -60,43 +66,46 @@ export function HomePage() {
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar
-        nickname={nickname}
-        folders={folders}
-        selectedFolderId={selectedFolderId}
-        onSelectFolder={(folderId) => {
-          setSelectedFolderId(folderId);
-          setSelectedMeetingId(null);
-        }}
-        onCreateFolder={createFolder}
-        onRecordingFinished={refetch}
-        vaultPath={vault.path}
-        onChooseVault={chooseVault}
-        onSaveOpenAiKey={saveKey}
-        onSaveNickname={saveNickname}
-      />
-      <SidebarInset className="min-h-0">
-        <div className="app-drag flex h-11 shrink-0 items-center">
-          <SidebarTrigger className="app-no-drag size-8" />
-        </div>
-        <div className="min-h-0 flex-1 overflow-auto">
-          {selectedMeeting ? (
-            <MeetingDetailView
-              meeting={selectedMeeting}
-              folders={folders}
-              onBack={() => setSelectedMeetingId(null)}
-              onMeetingUpdated={refetch}
-            />
-          ) : (
-            <MeetingList
-              meetings={visibleMeetings}
-              loading={meetingsLoading}
-              onSelect={setSelectedMeetingId}
-            />
-          )}
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+    <RecorderProvider onFinished={refetch}>
+      <SidebarProvider>
+        <AppSidebar
+          nickname={nickname}
+          folders={folders}
+          selectedFolderId={selectedFolderId}
+          onSelectFolder={(folderId) => {
+            setSelectedFolderId(folderId);
+            setSelectedMeetingId(null);
+          }}
+          onCreateFolder={createFolder}
+          vaultPath={vault.path}
+          onChooseVault={chooseVault}
+          onSaveOpenAiKey={saveKey}
+          onSaveNickname={saveNickname}
+        />
+        <SidebarInset className="min-h-0">
+          <div className="app-drag relative flex h-11 shrink-0 items-center">
+            <SidebarTrigger className="app-no-drag size-8" />
+            <RecordingIsland />
+          </div>
+          <div className="min-h-0 flex-1 overflow-auto">
+            {selectedMeeting ? (
+              <MeetingDetailView
+                meeting={selectedMeeting}
+                folders={folders}
+                onBack={() => setSelectedMeetingId(null)}
+                onMeetingUpdated={refetch}
+              />
+            ) : (
+              <MeetingList
+                meetings={visibleMeetings}
+                loading={meetingsLoading}
+                onSelect={setSelectedMeetingId}
+                onCreateMeeting={handleCreateMeeting}
+              />
+            )}
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </RecorderProvider>
   );
 }

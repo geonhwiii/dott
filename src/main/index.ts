@@ -20,16 +20,16 @@ const createWindow = () => {
     minWidth: 860,
     minHeight: 560,
     show: false,
-    backgroundColor: "#00000000",
     ...(process.platform === "darwin"
       ? {
           titleBarStyle: "hiddenInset",
           trafficLightPosition: { x: 16, y: 16 },
-          vibrancy: "sidebar",
+          vibrancy: "fullscreen-ui",
           visualEffectState: "active",
           transparent: true,
         }
       : {
+          vibrancy: "fullscreen-ui",
           backgroundMaterial: "acrylic",
         }),
     webPreferences: {

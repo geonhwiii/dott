@@ -7,6 +7,8 @@ interface MeetingRowDto {
   transcript: string | null;
   summary: string | null;
   notes: string | null;
+  meeting_date: string | null;
+  participants: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -19,6 +21,8 @@ function toMeeting(row: MeetingRowDto): Meeting {
     transcript: row.transcript,
     summary: row.summary,
     notes: row.notes,
+    meetingDate: row.meeting_date,
+    participants: row.participants,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -34,6 +38,22 @@ export const meetingApi = {
   },
   updateFolder: (meetingId: string, folderId: string | null): Promise<void> => {
     return window.api.meetings.updateFolder({ meetingId, folderId });
+  },
+  updateTitle: (meetingId: string, title: string): Promise<void> => {
+    return window.api.meetings.updateTitle({ meetingId, title });
+  },
+  updateMeetingDate: (meetingId: string, meetingDate: string): Promise<void> => {
+    return window.api.meetings.updateMeetingDate({ meetingId, meetingDate });
+  },
+  updateParticipants: (meetingId: string, participants: string): Promise<void> => {
+    return window.api.meetings.updateParticipants({ meetingId, participants });
+  },
+  createManual: async (title: string, meetingDate: string): Promise<Meeting> => {
+    const row = (await window.api.meetings.createManual({ title, meetingDate })) as MeetingRowDto;
+    return toMeeting(row);
+  },
+  delete: (meetingId: string): Promise<void> => {
+    return window.api.meetings.delete(meetingId);
   },
   shareToSlack: (meetingId: string): Promise<void> => {
     return window.api.meetings.shareToSlack(meetingId);

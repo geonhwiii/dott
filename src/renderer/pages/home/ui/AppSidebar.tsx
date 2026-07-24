@@ -27,7 +27,6 @@ interface AppSidebarProps {
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;
   onCreateFolder: (name: string) => Promise<void>;
-  onRecordingFinished: () => void;
   vaultPath: string;
   onChooseVault: () => void;
   onSaveOpenAiKey: (key: string) => Promise<void>;
@@ -40,7 +39,6 @@ export function AppSidebar({
   selectedFolderId,
   onSelectFolder,
   onCreateFolder,
-  onRecordingFinished,
   vaultPath,
   onChooseVault,
   onSaveOpenAiKey,
@@ -51,7 +49,7 @@ export function AppSidebar({
       <div className="app-no-drag flex h-full flex-col">
         <SidebarHeader className="gap-3 px-3">
           <Logo size="lg" />
-          <RecordButton onFinished={onRecordingFinished} />
+          <RecordButton />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>

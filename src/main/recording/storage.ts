@@ -21,3 +21,8 @@ export function saveSegmentFile(meetingId: string, orderIndex: number, bytes: Ui
 export function resolveSegmentPath(relativePath: string): string {
   return path.join(requireVaultPath(), relativePath);
 }
+
+export function deleteRecordingDirectory(meetingId: string): void {
+  const absolutePath = path.join(requireVaultPath(), 'recordings', meetingId);
+  fs.rmSync(absolutePath, { recursive: true, force: true });
+}

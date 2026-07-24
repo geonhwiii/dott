@@ -3,6 +3,7 @@ import { ArrowLeft } from 'reicon-react/icons/ArrowLeft';
 import { Refresh } from 'reicon-react/icons/Refresh';
 import { Send } from 'reicon-react/icons/Send';
 import { Share } from 'reicon-react/icons/Share';
+import { Trash } from 'reicon-react/icons/Trash';
 import type { Meeting } from '@/renderer/entities/meeting';
 import { meetingApi } from '@/renderer/entities/meeting';
 import type { Folder } from '@/renderer/entities/folder';
@@ -11,6 +12,7 @@ import { recordingSegmentApi, type RecordingSegment } from '@/renderer/entities/
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/renderer/shared/ui/tabs';
 import { Button } from '@/renderer/shared/ui/button';
 import { Badge } from '@/renderer/shared/ui/badge';
+import { Input } from '@/renderer/shared/ui/input';
 import { ScrollArea } from '@/renderer/shared/ui/scroll-area';
 import { toast } from '@/renderer/shared/ui/toast';
 import {
@@ -22,6 +24,13 @@ import {
 } from '@/renderer/shared/ui/select';
 import { SegmentAudioPlayer } from './SegmentAudioPlayer';
 import { NotesEditor } from './NotesEditor';
+import { DeleteMeetingDialog } from './DeleteMeetingDialog';
+
+function toDatetimeLocalValue(iso: string): string {
+  const date = new Date(iso);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 interface MeetingDetailViewProps {
   meeting: Meeting;
@@ -41,11 +50,49 @@ export function MeetingDetailView({
   const [regenerating, setRegenerating] = useState(false);
   const [sendingItemId, setSendingItemId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(meeting.title);
+  const [participantsDraft, setParticipantsDraft] = useState(meeting.participants ?? '');
 
   useEffect(() => {
     actionItemApi.listForMeeting(meeting.id).then(setActionItems);
     recordingSegmentApi.listForMeeting(meeting.id).then(setSegments);
   }, [meeting.id]);
+
+  useEffect(() => {
+    setTitleDraft(meeting.title);
+  }, [meeting.id, meeting.title]);
+
+  useEffect(() => {
+    setParticipantsDraft(meeting.participants ?? '');
+  }, [meeting.id, meeting.participants]);
+
+  const handleTitleBlur = async () => {
+    const trimmed = titleDraft.trim();
+    if (!trimmed || trimmed === meeting.title) {
+      setTitleDraft(meeting.title);
+      return;
+    }
+    await meetingApi.updateTitle(meeting.id, trimmed);
+    onMeetingUpdated();
+  };
+
+  const handleParticipantsBlur = async () => {
+    if (participantsDraft === (meeting.participants ?? '')) return;
+    await meetingApi.updateParticipants(meeting.id, participantsDraft);
+    onMeetingUpdated();
+  };
+
+  const handleMeetingDateChange = async (value: string) => {
+    if (!value) return;
+    await meetingApi.updateMeetingDate(meeting.id, new Date(value).toISOString());
+    onMeetingUpdated();
+  };
+
+  const handleDelete = async () => {
+    await meetingApi.delete(meeting.id);
+    onBack();
+    onMeetingUpdated();
+  };
 
   const handleRegenerate = async () => {
     setRegenerating(true);
@@ -98,11 +145,16 @@ export function MeetingDetailView({
 
   return (
     <div className="flex h-full flex-col p-8">
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-2 flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={onBack}>
           <ArrowLeft />
         </Button>
-        <h1 className="flex-1 text-lg font-semibold">{meeting.title}</h1>
+        <input
+          className="flex-1 rounded px-1 -mx-1 bg-transparent text-lg font-semibold outline-none focus:ring-2 focus:ring-ring"
+          value={titleDraft}
+          onChange={(event) => setTitleDraft(event.target.value)}
+          onBlur={handleTitleBlur}
+        />
         <Select
           items={folderItems}
           value={meeting.folderId}
@@ -122,9 +174,37 @@ export function MeetingDetailView({
             ))}
           </SelectContent>
         </Select>
+        <DeleteMeetingDialog
+          meetingTitle={meeting.title}
+          onConfirm={handleDelete}
+          trigger={
+            <Button variant="ghost" size="icon">
+              <Trash />
+            </Button>
+          }
+        />
       </div>
 
-      <Tabs defaultValue="transcript" className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-4 flex items-center gap-3 pl-11 text-sm">
+        <Input
+          type="datetime-local"
+          className="w-fit"
+          value={toDatetimeLocalValue(meeting.meetingDate ?? meeting.createdAt)}
+          onChange={(event) => handleMeetingDateChange(event.target.value)}
+        />
+        <Input
+          placeholder="참석자 (쉼표로 구분)"
+          className="max-w-xs"
+          value={participantsDraft}
+          onChange={(event) => setParticipantsDraft(event.target.value)}
+          onBlur={handleParticipantsBlur}
+        />
+      </div>
+
+      <Tabs
+        defaultValue={meeting.transcript ? 'transcript' : 'notes'}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <TabsList>
           <TabsTrigger value="transcript">전사</TabsTrigger>
           <TabsTrigger value="summary">요약</TabsTrigger>

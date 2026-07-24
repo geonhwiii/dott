@@ -5,6 +5,8 @@ export interface Meeting {
   transcript: string | null;
   summary: string | null;
   notes: string | null;
+  meetingDate: string | null;
+  participants: string | null;
   createdAt: string;
   updatedAt: string;
 }

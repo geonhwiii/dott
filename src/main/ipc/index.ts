@@ -7,6 +7,7 @@ import { registerSummaryIpc } from './summary';
 import { registerActionItemsIpc } from './actionItems';
 import { registerRecordingSegmentsIpc } from './recordingSegments';
 import { registerIntegrationsIpc } from './integrations';
+import { registerPermissionsIpc } from './permissions';
 
 export function registerIpcHandlers(): void {
   registerVaultIpc();
@@ -18,4 +19,5 @@ export function registerIpcHandlers(): void {
   registerActionItemsIpc();
   registerRecordingSegmentsIpc();
   registerIntegrationsIpc();
+  registerPermissionsIpc();
 }

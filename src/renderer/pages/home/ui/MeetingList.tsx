@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'reicon-react/icons/Search';
+import { Plus } from 'reicon-react/icons/Plus';
 import type { Meeting } from '@/renderer/entities/meeting';
 import { Input } from '@/renderer/shared/ui/input';
+import { Button } from '@/renderer/shared/ui/button';
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from '@/renderer/shared/ui/empty';
+import { CreateMeetingDialog } from './CreateMeetingDialog';
 
 interface MeetingListProps {
   meetings: Meeting[];
   loading: boolean;
   onSelect: (meetingId: string) => void;
+  onCreateMeeting: (title: string, meetingDate: string) => Promise<void>;
 }
 
 function groupLabel(dateStr: string): string {
@@ -21,7 +25,7 @@ function groupLabel(dateStr: string): string {
   return '이전';
 }
 
-export function MeetingList({ meetings, loading, onSelect }: MeetingListProps) {
+export function MeetingList({ meetings, loading, onSelect, onCreateMeeting }: MeetingListProps) {
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(
@@ -32,7 +36,7 @@ export function MeetingList({ meetings, loading, onSelect }: MeetingListProps) {
   const grouped = useMemo(() => {
     const groups = new Map<string, Meeting[]>();
     for (const meeting of filtered) {
-      const label = groupLabel(meeting.createdAt);
+      const label = groupLabel(meeting.meetingDate ?? meeting.createdAt);
       const list = groups.get(label) ?? [];
       list.push(meeting);
       groups.set(label, list);
@@ -42,13 +46,24 @@ export function MeetingList({ meetings, loading, onSelect }: MeetingListProps) {
 
   return (
     <div className="flex flex-col gap-6 p-8">
-      <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="미팅 검색"
-          className="pl-9"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+      <div className="flex items-center gap-2">
+        <div className="relative max-w-sm flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="미팅 검색"
+            className="pl-9"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <CreateMeetingDialog
+          onCreate={onCreateMeeting}
+          trigger={
+            <Button variant="outline" size="sm">
+              <Plus data-icon="inline-start" />
+              새 미팅
+            </Button>
+          }
         />
       </div>
 
@@ -73,10 +88,10 @@ export function MeetingList({ meetings, loading, onSelect }: MeetingListProps) {
                   >
                     <span>{meeting.title}</span>
                     <span className="text-xs text-muted-foreground">
-                      {new Date(meeting.createdAt).toLocaleTimeString('ko-KR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {new Date(meeting.meetingDate ?? meeting.createdAt).toLocaleTimeString(
+                        'ko-KR',
+                        { hour: '2-digit', minute: '2-digit' },
+                      )}
                     </span>
                   </button>
                 </li>

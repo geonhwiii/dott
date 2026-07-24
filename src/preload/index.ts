@@ -11,8 +11,28 @@ const api = {
       ipcRenderer.invoke('meetings:updateNotes', input) as Promise<void>,
     updateFolder: (input: { meetingId: string; folderId: string | null }) =>
       ipcRenderer.invoke('meetings:updateFolder', input) as Promise<void>,
+    updateTitle: (input: { meetingId: string; title: string }) =>
+      ipcRenderer.invoke('meetings:updateTitle', input) as Promise<void>,
+    updateMeetingDate: (input: { meetingId: string; meetingDate: string }) =>
+      ipcRenderer.invoke('meetings:updateMeetingDate', input) as Promise<void>,
+    updateParticipants: (input: { meetingId: string; participants: string }) =>
+      ipcRenderer.invoke('meetings:updateParticipants', input) as Promise<void>,
+    createManual: (input: { title: string; meetingDate: string }) =>
+      ipcRenderer.invoke('meetings:createManual', input),
+    delete: (meetingId: string) =>
+      ipcRenderer.invoke('meetings:delete', meetingId) as Promise<void>,
     shareToSlack: (meetingId: string) =>
       ipcRenderer.invoke('meetings:shareToSlack', meetingId) as Promise<void>,
+  },
+  permissions: {
+    getMicrophoneStatus: () =>
+      ipcRenderer.invoke('permissions:getMicrophoneStatus') as Promise<
+        'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown'
+      >,
+    requestMicrophoneAccess: () =>
+      ipcRenderer.invoke('permissions:requestMicrophoneAccess') as Promise<boolean>,
+    openMicrophoneSettings: () =>
+      ipcRenderer.invoke('permissions:openMicrophoneSettings') as Promise<void>,
   },
   folders: {
     list: () => ipcRenderer.invoke('folders:list'),

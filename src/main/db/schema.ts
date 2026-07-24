@@ -22,6 +22,8 @@ export function applySchema(db: Database.Database): void {
       transcript TEXT,
       summary TEXT,
       notes TEXT,
+      meeting_date TEXT,
+      participants TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -55,4 +57,22 @@ export function applySchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_recording_segments_meeting_id ON recording_segments(meeting_id);
     CREATE INDEX IF NOT EXISTS idx_action_items_meeting_id ON action_items(meeting_id);
   `);
+
+  migrateMeetingsTable(db);
+
+  db.exec('CREATE INDEX IF NOT EXISTS idx_meetings_meeting_date ON meetings(meeting_date);');
+}
+
+function migrateMeetingsTable(db: Database.Database): void {
+  const columns = db.prepare('PRAGMA table_info(meetings)').all() as { name: string }[];
+  const columnNames = new Set(columns.map((column) => column.name));
+
+  if (!columnNames.has('meeting_date')) {
+    db.exec('ALTER TABLE meetings ADD COLUMN meeting_date TEXT');
+    db.exec('UPDATE meetings SET meeting_date = created_at WHERE meeting_date IS NULL');
+  }
+
+  if (!columnNames.has('participants')) {
+    db.exec('ALTER TABLE meetings ADD COLUMN participants TEXT');
+  }
 }

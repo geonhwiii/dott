@@ -1,3 +1,4 @@
 export { RecordButton } from './ui/RecordButton';
-export { useRecorder } from './model/useRecorder';
+export { RecordingIsland } from './ui/RecordingIsland';
+export { RecorderProvider } from './model/RecorderProvider';
 export type { RecorderState } from './model/useRecorder';
