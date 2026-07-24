@@ -7,9 +7,14 @@ const api = {
   },
   meetings: {
     list: () => ipcRenderer.invoke('meetings:list'),
+    updateNotes: (input: { meetingId: string; notes: string }) =>
+      ipcRenderer.invoke('meetings:updateNotes', input) as Promise<void>,
+    updateFolder: (input: { meetingId: string; folderId: string | null }) =>
+      ipcRenderer.invoke('meetings:updateFolder', input) as Promise<void>,
   },
   folders: {
     list: () => ipcRenderer.invoke('folders:list'),
+    create: (name: string) => ipcRenderer.invoke('folders:create', name),
   },
   recording: {
     start: () => ipcRenderer.invoke('recording:start') as Promise<{ id: string; title: string }>,
@@ -37,6 +42,12 @@ const api = {
   actionItems: {
     listForMeeting: (meetingId: string) =>
       ipcRenderer.invoke('actionItems:listForMeeting', meetingId),
+  },
+  recordingSegments: {
+    listForMeeting: (meetingId: string) =>
+      ipcRenderer.invoke('recordingSegments:listForMeeting', meetingId),
+    readAudio: (segmentId: string) =>
+      ipcRenderer.invoke('recordingSegments:readAudio', segmentId) as Promise<string | null>,
   },
   settings: {
     hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,

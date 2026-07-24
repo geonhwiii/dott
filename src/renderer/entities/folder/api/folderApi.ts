@@ -19,4 +19,8 @@ export const folderApi = {
     const rows = (await window.api.folders.list()) as FolderRowDto[];
     return rows.map(toFolder);
   },
+  create: async (name: string): Promise<Folder> => {
+    const row = (await window.api.folders.create(name)) as FolderRowDto;
+    return toFolder(row);
+  },
 };

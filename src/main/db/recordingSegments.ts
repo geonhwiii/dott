@@ -41,6 +41,12 @@ export function listSegmentsForMeeting(meetingId: string): RecordingSegmentRow[]
     .all(meetingId) as RecordingSegmentRow[];
 }
 
+export function getSegment(segmentId: string): RecordingSegmentRow | undefined {
+  return getDatabase()
+    .prepare('SELECT * FROM recording_segments WHERE id = ?')
+    .get(segmentId) as RecordingSegmentRow | undefined;
+}
+
 export function updateSegmentTranscript(segmentId: string, text: string): void {
   getDatabase()
     .prepare('UPDATE recording_segments SET transcript_text = ? WHERE id = ?')

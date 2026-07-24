@@ -55,3 +55,15 @@ export function getMeeting(meetingId: string): MeetingRow | undefined {
     .prepare('SELECT * FROM meetings WHERE id = ?')
     .get(meetingId) as MeetingRow | undefined;
 }
+
+export function updateMeetingNotes(meetingId: string, notes: string): void {
+  getDatabase()
+    .prepare('UPDATE meetings SET notes = ?, updated_at = ? WHERE id = ?')
+    .run(notes, new Date().toISOString(), meetingId);
+}
+
+export function updateMeetingFolder(meetingId: string, folderId: string | null): void {
+  getDatabase()
+    .prepare('UPDATE meetings SET folder_id = ?, updated_at = ? WHERE id = ?')
+    .run(folderId, new Date().toISOString(), meetingId);
+}

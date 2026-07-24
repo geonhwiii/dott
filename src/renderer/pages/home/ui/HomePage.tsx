@@ -1,19 +1,35 @@
+import { useMemo, useState } from 'react';
 import { useVault } from '@/renderer/entities/vault';
 import { useMeetings } from '@/renderer/entities/meeting';
+import { useFolders } from '@/renderer/entities/folder';
 import { SelectVaultPrompt } from '@/renderer/features/select-vault';
-import { RecordButton } from '@/renderer/features/record-meeting';
 import { OpenAiKeyForm, useOpenAiKeyStatus } from '@/renderer/features/manage-settings';
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-} from '@/renderer/shared/ui/empty';
+import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/renderer/shared/ui/sidebar';
+import { AppSidebar } from './AppSidebar';
+import { MeetingList } from './MeetingList';
+import { MeetingDetailView } from './MeetingDetailView';
 
 export function HomePage() {
   const { vault, loading: vaultLoading, chooseVault } = useVault();
   const { meetings, loading: meetingsLoading, refetch } = useMeetings(vault.path);
+  const { folders, createFolder } = useFolders(vault.path);
   const { hasKey, saveKey } = useOpenAiKeyStatus();
+
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
+
+  const visibleMeetings = useMemo(
+    () =>
+      selectedFolderId === null
+        ? meetings
+        : meetings.filter((meeting) => meeting.folderId === selectedFolderId),
+    [meetings, selectedFolderId],
+  );
+
+  const selectedMeeting = useMemo(
+    () => meetings.find((meeting) => meeting.id === selectedMeetingId) ?? null,
+    [meetings, selectedMeetingId],
+  );
 
   if (vaultLoading || hasKey === null) {
     return null;
@@ -28,26 +44,41 @@ export function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-lg font-semibold">Dott</h1>
-        <RecordButton onFinished={refetch} />
-      </div>
-
-      {!meetingsLoading && meetings.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>아직 미팅이 없습니다</EmptyTitle>
-            <EmptyDescription>녹음을 시작하면 여기에 표시됩니다.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {meetings.map((meeting) => (
-            <li key={meeting.id}>{meeting.title}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <SidebarProvider>
+      <AppSidebar
+        folders={folders}
+        selectedFolderId={selectedFolderId}
+        onSelectFolder={(folderId) => {
+          setSelectedFolderId(folderId);
+          setSelectedMeetingId(null);
+        }}
+        onCreateFolder={createFolder}
+        onRecordingFinished={refetch}
+        vaultPath={vault.path}
+        onChooseVault={chooseVault}
+        onSaveOpenAiKey={saveKey}
+      />
+      <SidebarInset className="flex h-svh flex-col overflow-hidden">
+        <div className="flex items-center gap-2 border-b p-2">
+          <SidebarTrigger />
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto">
+          {selectedMeeting ? (
+            <MeetingDetailView
+              meeting={selectedMeeting}
+              folders={folders}
+              onBack={() => setSelectedMeetingId(null)}
+              onMeetingUpdated={refetch}
+            />
+          ) : (
+            <MeetingList
+              meetings={visibleMeetings}
+              loading={meetingsLoading}
+              onSelect={setSelectedMeetingId}
+            />
+          )}
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
   );
 }

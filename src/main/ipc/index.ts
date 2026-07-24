@@ -5,6 +5,7 @@ import { registerRecordingIpc } from './recording';
 import { registerSettingsIpc } from './settings';
 import { registerSummaryIpc } from './summary';
 import { registerActionItemsIpc } from './actionItems';
+import { registerRecordingSegmentsIpc } from './recordingSegments';
 
 export function registerIpcHandlers(): void {
   registerVaultIpc();
@@ -14,4 +15,5 @@ export function registerIpcHandlers(): void {
   registerSettingsIpc();
   registerSummaryIpc();
   registerActionItemsIpc();
+  registerRecordingSegmentsIpc();
 }

@@ -29,4 +29,15 @@ export const meetingApi = {
     const rows = (await window.api.meetings.list()) as MeetingRowDto[];
     return rows.map(toMeeting);
   },
+  updateNotes: (meetingId: string, notes: string): Promise<void> => {
+    return window.api.meetings.updateNotes({ meetingId, notes });
+  },
+  updateFolder: (meetingId: string, folderId: string | null): Promise<void> => {
+    return window.api.meetings.updateFolder({ meetingId, folderId });
+  },
+  regenerateSummary: (
+    meetingId: string,
+  ): Promise<{ summary: string; actionItems: string[] }> => {
+    return window.api.summary.regenerate(meetingId);
+  },
 };

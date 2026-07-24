@@ -1,0 +1,78 @@
+import { useState, type FormEvent } from 'react';
+import { Button } from '@/renderer/shared/ui/button';
+import { Input } from '@/renderer/shared/ui/input';
+import { Field, FieldGroup, FieldLabel, FieldDescription } from '@/renderer/shared/ui/field';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/renderer/shared/ui/dialog';
+
+interface SettingsDialogProps {
+  vaultPath: string;
+  onChooseVault: () => void;
+  onSaveOpenAiKey: (key: string) => Promise<void>;
+  trigger: React.ReactElement;
+}
+
+export function SettingsDialog({
+  vaultPath,
+  onChooseVault,
+  onSaveOpenAiKey,
+  trigger,
+}: SettingsDialogProps) {
+  const [key, setKey] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = key.trim();
+    if (!trimmed) return;
+    setSaving(true);
+    await onSaveOpenAiKey(trimmed);
+    setKey('');
+    setSaving(false);
+  };
+
+  return (
+    <Dialog>
+      <DialogTrigger render={trigger}>설정</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>설정</DialogTitle>
+          <DialogDescription>Vault 위치와 OpenAI API 키를 관리합니다.</DialogDescription>
+        </DialogHeader>
+        <FieldGroup>
+          <Field>
+            <FieldLabel>Vault 경로</FieldLabel>
+            <div className="flex items-center gap-2">
+              <span className="flex-1 truncate text-sm text-muted-foreground">{vaultPath}</span>
+              <Button type="button" variant="outline" size="sm" onClick={onChooseVault}>
+                변경
+              </Button>
+            </div>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="settings-openai-key">OpenAI API 키 변경</FieldLabel>
+            <form onSubmit={handleSubmit} className="flex items-center gap-2">
+              <Input
+                id="settings-openai-key"
+                type="password"
+                placeholder="sk-..."
+                value={key}
+                onChange={(event) => setKey(event.target.value)}
+              />
+              <Button type="submit" size="sm" disabled={saving}>
+                저장
+              </Button>
+            </form>
+            <FieldDescription>새 키를 입력하면 기존 키를 대체합니다.</FieldDescription>
+          </Field>
+        </FieldGroup>
+      </DialogContent>
+    </Dialog>
+  );
+}
