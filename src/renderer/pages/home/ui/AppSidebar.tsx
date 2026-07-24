@@ -47,71 +47,78 @@ export function AppSidebar({
   onSaveNickname,
 }: AppSidebarProps) {
   return (
-    <Sidebar variant="floating">
-      <SidebarHeader className="gap-3 p-3">
-        <Logo size="sm" className="px-1" />
-        <RecordButton onFinished={onRecordingFinished} />
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={selectedFolderId === null}
-                onClick={() => onSelectFolder(null)}
-              >
-                <Home5 />
-                전체 미팅
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>폴더</SidebarGroupLabel>
-          <CreateFolderDialog
-            onCreate={onCreateFolder}
-            trigger={
-              <SidebarGroupAction>
-                <Plus />
-              </SidebarGroupAction>
-            }
-          />
-          <SidebarMenu>
-            {folders.map((folder) => (
-              <SidebarMenuItem key={folder.id}>
+    // Full-height, no outer margin — flush with the window's left/top/bottom
+    // edges. The only padding is pt-11 to clear the native inset traffic
+    // lights (Sidebar renders as `fixed inset-y-0`, so padding here — not
+    // layout position in HomePage — is what actually pushes content down),
+    // and that gap stays draggable so the window can still be moved from it.
+    <Sidebar className="app-drag pt-11">
+      <div className="app-no-drag flex h-full flex-col">
+        <SidebarHeader className="gap-3 p-3">
+          <Logo size="sm" className="px-1" />
+          <RecordButton onFinished={onRecordingFinished} />
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarMenu>
+              <SidebarMenuItem>
                 <SidebarMenuButton
-                  isActive={selectedFolderId === folder.id}
-                  onClick={() => onSelectFolder(folder.id)}
+                  isActive={selectedFolderId === null}
+                  onClick={() => onSelectFolder(null)}
                 >
-                  <FolderIcon />
-                  {folder.name}
+                  <Home5 />
+                  전체 미팅
                 </SidebarMenuButton>
               </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter className="p-3">
-        <div className="flex items-center gap-2">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold">
-            {nickname.slice(0, 1).toUpperCase()}
+            </SidebarMenu>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel>폴더</SidebarGroupLabel>
+            <CreateFolderDialog
+              onCreate={onCreateFolder}
+              trigger={
+                <SidebarGroupAction>
+                  <Plus />
+                </SidebarGroupAction>
+              }
+            />
+            <SidebarMenu>
+              {folders.map((folder) => (
+                <SidebarMenuItem key={folder.id}>
+                  <SidebarMenuButton
+                    isActive={selectedFolderId === folder.id}
+                    onClick={() => onSelectFolder(folder.id)}
+                  >
+                    <FolderIcon />
+                    {folder.name}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter className="p-3">
+          <div className="flex items-center gap-2">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold">
+              {nickname.slice(0, 1).toUpperCase()}
+            </div>
+            <span className="flex-1 truncate text-sm">{nickname}</span>
+            <SettingsDialog
+              nickname={nickname}
+              vaultPath={vaultPath}
+              onChooseVault={onChooseVault}
+              onSaveOpenAiKey={onSaveOpenAiKey}
+              onSaveNickname={onSaveNickname}
+              trigger={
+                <Button variant="ghost" size="icon" className="size-7 shrink-0">
+                  <Settings />
+                </Button>
+              }
+            />
           </div>
-          <span className="flex-1 truncate text-sm">{nickname}</span>
-          <SettingsDialog
-            nickname={nickname}
-            vaultPath={vaultPath}
-            onChooseVault={onChooseVault}
-            onSaveOpenAiKey={onSaveOpenAiKey}
-            onSaveNickname={onSaveNickname}
-            trigger={
-              <Button variant="ghost" size="icon" className="size-7 shrink-0">
-                <Settings />
-              </Button>
-            }
-          />
-        </div>
-      </SidebarFooter>
+        </SidebarFooter>
+      </div>
     </Sidebar>
   );
 }
