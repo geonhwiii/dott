@@ -115,3 +115,16 @@
     @apply bg-background text-foreground;
     }
 }
+
+/*
+  Electron doesn't make any part of a frameless/inset-titlebar window
+  draggable by default — every draggable strip has to opt in explicitly,
+  and every interactive element inside one has to opt back out.
+*/
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}

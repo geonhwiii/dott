@@ -50,27 +50,33 @@ export function HomePage() {
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar
-        nickname={nickname}
-        folders={folders}
-        selectedFolderId={selectedFolderId}
-        onSelectFolder={(folderId) => {
-          setSelectedFolderId(folderId);
-          setSelectedMeetingId(null);
-        }}
-        onCreateFolder={createFolder}
-        onRecordingFinished={refetch}
-        vaultPath={vault.path}
-        onChooseVault={chooseVault}
-        onSaveOpenAiKey={saveKey}
-        onSaveNickname={saveNickname}
-      />
-      <SidebarInset className="flex h-svh flex-col overflow-hidden">
-        <div className="flex items-center gap-2 border-b p-2">
-          <SidebarTrigger />
-        </div>
-        <div className="min-h-0 flex-1 overflow-auto">
+    <SidebarProvider className="h-screen flex-col">
+      {/*
+        A single strip spanning the full window width, above the sidebar and
+        content, doubles as the title bar: it's draggable (app-drag) so the
+        window can be moved from anywhere in it, and it reserves the left
+        ~88px for the native inset traffic lights (see src/main/index.ts).
+      */}
+      <div className="app-drag flex h-11 shrink-0 items-center gap-2 pl-[88px]">
+        <SidebarTrigger className="app-no-drag" />
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <AppSidebar
+          nickname={nickname}
+          folders={folders}
+          selectedFolderId={selectedFolderId}
+          onSelectFolder={(folderId) => {
+            setSelectedFolderId(folderId);
+            setSelectedMeetingId(null);
+          }}
+          onCreateFolder={createFolder}
+          onRecordingFinished={refetch}
+          vaultPath={vault.path}
+          onChooseVault={chooseVault}
+          onSaveOpenAiKey={saveKey}
+          onSaveNickname={saveNickname}
+        />
+        <SidebarInset className="min-h-0 overflow-auto">
           {selectedMeeting ? (
             <MeetingDetailView
               meeting={selectedMeeting}
@@ -85,8 +91,8 @@ export function HomePage() {
               onSelect={setSelectedMeetingId}
             />
           )}
-        </div>
-      </SidebarInset>
+        </SidebarInset>
+      </div>
     </SidebarProvider>
   );
 }

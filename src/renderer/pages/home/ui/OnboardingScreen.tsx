@@ -27,8 +27,8 @@ export function OnboardingScreen({ vaultPath, onChooseVault, onComplete }: Onboa
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-8">
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-popover p-8 shadow-2xl backdrop-blur-xl">
+    <div className="app-drag flex min-h-screen items-center justify-center p-8">
+      <div className="app-no-drag w-full max-w-sm rounded-2xl border border-border bg-popover p-8 shadow-2xl backdrop-blur-xl">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size="lg" showWordmark={false} />
           <div>

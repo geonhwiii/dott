@@ -47,7 +47,7 @@ export function AppSidebar({
   onSaveNickname,
 }: AppSidebarProps) {
   return (
-    <Sidebar>
+    <Sidebar variant="floating">
       <SidebarHeader className="gap-3 p-3">
         <Logo size="sm" className="px-1" />
         <RecordButton onFinished={onRecordingFinished} />
@@ -92,23 +92,25 @@ export function AppSidebar({
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <div className="flex items-center gap-2 px-1">
-          <span className="flex-1 truncate text-sm text-muted-foreground">{nickname}</span>
+      <SidebarFooter className="p-3">
+        <div className="flex items-center gap-2">
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold">
+            {nickname.slice(0, 1).toUpperCase()}
+          </div>
+          <span className="flex-1 truncate text-sm">{nickname}</span>
+          <SettingsDialog
+            nickname={nickname}
+            vaultPath={vaultPath}
+            onChooseVault={onChooseVault}
+            onSaveOpenAiKey={onSaveOpenAiKey}
+            onSaveNickname={onSaveNickname}
+            trigger={
+              <Button variant="ghost" size="icon" className="size-7 shrink-0">
+                <Settings />
+              </Button>
+            }
+          />
         </div>
-        <SettingsDialog
-          nickname={nickname}
-          vaultPath={vaultPath}
-          onChooseVault={onChooseVault}
-          onSaveOpenAiKey={onSaveOpenAiKey}
-          onSaveNickname={onSaveNickname}
-          trigger={
-            <Button variant="ghost" className="justify-start">
-              <Settings data-icon="inline-start" />
-              설정
-            </Button>
-          }
-        />
       </SidebarFooter>
     </Sidebar>
   );
