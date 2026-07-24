@@ -17,10 +17,12 @@ import {
   SidebarMenuItem,
 } from '@/renderer/shared/ui/sidebar';
 import { Button } from '@/renderer/shared/ui/button';
+import { Logo } from '@/renderer/shared/ui/logo';
 import { CreateFolderDialog } from './CreateFolderDialog';
 import { SettingsDialog } from './SettingsDialog';
 
 interface AppSidebarProps {
+  nickname: string;
   folders: Folder[];
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;
@@ -29,9 +31,11 @@ interface AppSidebarProps {
   vaultPath: string;
   onChooseVault: () => void;
   onSaveOpenAiKey: (key: string) => Promise<void>;
+  onSaveNickname: (nickname: string) => Promise<void>;
 }
 
 export function AppSidebar({
+  nickname,
   folders,
   selectedFolderId,
   onSelectFolder,
@@ -40,11 +44,12 @@ export function AppSidebar({
   vaultPath,
   onChooseVault,
   onSaveOpenAiKey,
+  onSaveNickname,
 }: AppSidebarProps) {
   return (
     <Sidebar>
       <SidebarHeader className="gap-3 p-3">
-        <span className="px-1 text-sm font-semibold">Dott</span>
+        <Logo size="sm" className="px-1" />
         <RecordButton onFinished={onRecordingFinished} />
       </SidebarHeader>
       <SidebarContent>
@@ -88,10 +93,15 @@ export function AppSidebar({
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
+        <div className="flex items-center gap-2 px-1">
+          <span className="flex-1 truncate text-sm text-muted-foreground">{nickname}</span>
+        </div>
         <SettingsDialog
+          nickname={nickname}
           vaultPath={vaultPath}
           onChooseVault={onChooseVault}
           onSaveOpenAiKey={onSaveOpenAiKey}
+          onSaveNickname={onSaveNickname}
           trigger={
             <Button variant="ghost" className="justify-start">
               <Settings data-icon="inline-start" />

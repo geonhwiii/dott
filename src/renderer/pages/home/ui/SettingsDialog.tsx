@@ -14,20 +14,26 @@ import {
 } from '@/renderer/shared/ui/dialog';
 
 interface SettingsDialogProps {
+  nickname: string;
   vaultPath: string;
   onChooseVault: () => void;
   onSaveOpenAiKey: (key: string) => Promise<void>;
+  onSaveNickname: (nickname: string) => Promise<void>;
   trigger: React.ReactElement;
 }
 
 export function SettingsDialog({
+  nickname,
   vaultPath,
   onChooseVault,
   onSaveOpenAiKey,
+  onSaveNickname,
   trigger,
 }: SettingsDialogProps) {
   const [key, setKey] = useState('');
   const [saving, setSaving] = useState(false);
+  const [nicknameInput, setNicknameInput] = useState(nickname);
+  const [savingNickname, setSavingNickname] = useState(false);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -37,6 +43,15 @@ export function SettingsDialog({
     await onSaveOpenAiKey(trimmed);
     setKey('');
     setSaving(false);
+  };
+
+  const handleNicknameSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = nicknameInput.trim();
+    if (!trimmed || trimmed === nickname) return;
+    setSavingNickname(true);
+    await onSaveNickname(trimmed);
+    setSavingNickname(false);
   };
 
   return (
@@ -56,6 +71,23 @@ export function SettingsDialog({
 
           <TabsContent value="general">
             <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="settings-nickname">닉네임</FieldLabel>
+                <form onSubmit={handleNicknameSubmit} className="flex items-center gap-2">
+                  <Input
+                    id="settings-nickname"
+                    value={nicknameInput}
+                    onChange={(event) => setNicknameInput(event.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={savingNickname || nicknameInput.trim() === nickname}
+                  >
+                    저장
+                  </Button>
+                </form>
+              </Field>
               <Field>
                 <FieldLabel>Vault 경로</FieldLabel>
                 <div className="flex items-center gap-2">

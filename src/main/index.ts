@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, nativeImage } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerIpcHandlers } from './ipc';
@@ -10,14 +10,35 @@ if (started) {
   app.quit();
 }
 
+const appIconPath = path.join(__dirname, '../../assets/icons/icon.png');
+
 const createWindow = () => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1200,
+    height: 800,
+    minWidth: 860,
+    minHeight: 560,
+    show: false,
+    backgroundColor: '#00000000',
+    ...(process.platform === 'darwin'
+      ? {
+          titleBarStyle: 'hiddenInset',
+          trafficLightPosition: { x: 16, y: 16 },
+          vibrancy: 'sidebar',
+          visualEffectState: 'active',
+          transparent: true,
+        }
+      : {
+          backgroundMaterial: 'acrylic',
+        }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
     },
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
   });
 
   // and load the index.html of the app.
@@ -37,6 +58,10 @@ const createWindow = () => {
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.on('ready', () => {
+  if (process.platform === 'darwin') {
+    app.dock?.setIcon(nativeImage.createFromPath(appIconPath));
+  }
+
   registerIpcHandlers();
 
   const vaultPath = getVaultPath();

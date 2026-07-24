@@ -59,6 +59,9 @@ const api = {
     hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,
     setOpenAiKey: (key: string) =>
       ipcRenderer.invoke('settings:setOpenAiKey', key) as Promise<void>,
+    getNickname: () => ipcRenderer.invoke('settings:getNickname') as Promise<string | null>,
+    setNickname: (nickname: string) =>
+      ipcRenderer.invoke('settings:setNickname', nickname) as Promise<void>,
     hasJiraSettings: () => ipcRenderer.invoke('settings:hasJiraSettings') as Promise<boolean>,
     setJiraSettings: (settings: {
       baseUrl: string;

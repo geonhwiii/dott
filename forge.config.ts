@@ -9,6 +9,7 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    icon: 'assets/icons/icon',
     appBundleId: 'com.dott.app',
     appCategoryType: 'public.app-category.productivity',
     extendInfo: {
@@ -17,8 +18,8 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
-    new MakerDMG({}, ['darwin']),
+    new MakerSquirrel({ setupIcon: 'assets/icons/icon.ico' }),
+    new MakerDMG({ icon: 'assets/icons/icon.icns' }, ['darwin']),
     new MakerZIP({}, ['darwin']),
   ],
   plugins: [
