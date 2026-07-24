@@ -11,6 +11,8 @@ const api = {
       ipcRenderer.invoke('meetings:updateNotes', input) as Promise<void>,
     updateFolder: (input: { meetingId: string; folderId: string | null }) =>
       ipcRenderer.invoke('meetings:updateFolder', input) as Promise<void>,
+    shareToSlack: (meetingId: string) =>
+      ipcRenderer.invoke('meetings:shareToSlack', meetingId) as Promise<void>,
   },
   folders: {
     list: () => ipcRenderer.invoke('folders:list'),
@@ -42,6 +44,10 @@ const api = {
   actionItems: {
     listForMeeting: (meetingId: string) =>
       ipcRenderer.invoke('actionItems:listForMeeting', meetingId),
+    sendToJira: (actionItemId: string) =>
+      ipcRenderer.invoke('actionItems:sendToJira', actionItemId) as Promise<{
+        jiraIssueKey: string;
+      }>,
   },
   recordingSegments: {
     listForMeeting: (meetingId: string) =>
@@ -53,6 +59,16 @@ const api = {
     hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,
     setOpenAiKey: (key: string) =>
       ipcRenderer.invoke('settings:setOpenAiKey', key) as Promise<void>,
+    hasJiraSettings: () => ipcRenderer.invoke('settings:hasJiraSettings') as Promise<boolean>,
+    setJiraSettings: (settings: {
+      baseUrl: string;
+      email: string;
+      apiToken: string;
+      projectKey: string;
+    }) => ipcRenderer.invoke('settings:setJiraSettings', settings) as Promise<void>,
+    hasSlackSettings: () => ipcRenderer.invoke('settings:hasSlackSettings') as Promise<boolean>,
+    setSlackSettings: (settings: { webhookUrl: string }) =>
+      ipcRenderer.invoke('settings:setSlackSettings', settings) as Promise<void>,
   },
 };
 

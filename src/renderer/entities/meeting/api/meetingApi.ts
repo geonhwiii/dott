@@ -35,6 +35,9 @@ export const meetingApi = {
   updateFolder: (meetingId: string, folderId: string | null): Promise<void> => {
     return window.api.meetings.updateFolder({ meetingId, folderId });
   },
+  shareToSlack: (meetingId: string): Promise<void> => {
+    return window.api.meetings.shareToSlack(meetingId);
+  },
   regenerateSummary: (
     meetingId: string,
   ): Promise<{ summary: string; actionItems: string[] }> => {

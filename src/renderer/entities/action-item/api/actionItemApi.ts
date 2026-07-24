@@ -23,4 +23,7 @@ export const actionItemApi = {
     const rows = (await window.api.actionItems.listForMeeting(meetingId)) as ActionItemRowDto[];
     return rows.map(toActionItem);
   },
+  sendToJira: (actionItemId: string): Promise<{ jiraIssueKey: string }> => {
+    return window.api.actionItems.sendToJira(actionItemId);
+  },
 };

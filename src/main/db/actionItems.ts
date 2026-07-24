@@ -15,6 +15,18 @@ export function listActionItemsForMeeting(meetingId: string): ActionItemRow[] {
     .all(meetingId) as ActionItemRow[];
 }
 
+export function getActionItem(actionItemId: string): ActionItemRow | undefined {
+  return getDatabase()
+    .prepare('SELECT * FROM action_items WHERE id = ?')
+    .get(actionItemId) as ActionItemRow | undefined;
+}
+
+export function updateActionItemJiraKey(actionItemId: string, jiraIssueKey: string): void {
+  getDatabase()
+    .prepare('UPDATE action_items SET jira_issue_key = ? WHERE id = ?')
+    .run(jiraIssueKey, actionItemId);
+}
+
 export function replaceActionItems(meetingId: string, contents: string[]): ActionItemRow[] {
   const db = getDatabase();
   const now = new Date().toISOString();

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'reicon-react/icons/ArrowLeft';
 import { Refresh } from 'reicon-react/icons/Refresh';
+import { Send } from 'reicon-react/icons/Send';
+import { Share } from 'reicon-react/icons/Share';
 import type { Meeting } from '@/renderer/entities/meeting';
 import { meetingApi } from '@/renderer/entities/meeting';
 import type { Folder } from '@/renderer/entities/folder';
@@ -10,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/renderer/shared/ui/t
 import { Button } from '@/renderer/shared/ui/button';
 import { Badge } from '@/renderer/shared/ui/badge';
 import { ScrollArea } from '@/renderer/shared/ui/scroll-area';
+import { toast } from '@/renderer/shared/ui/toast';
 import {
   Select,
   SelectContent,
@@ -36,6 +39,8 @@ export function MeetingDetailView({
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const [segments, setSegments] = useState<RecordingSegment[]>([]);
   const [regenerating, setRegenerating] = useState(false);
+  const [sendingItemId, setSendingItemId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     actionItemApi.listForMeeting(meeting.id).then(setActionItems);
@@ -47,6 +52,43 @@ export function MeetingDetailView({
     await meetingApi.regenerateSummary(meeting.id);
     setRegenerating(false);
     onMeetingUpdated();
+  };
+
+  const handleSendToJira = async (item: ActionItem) => {
+    setSendingItemId(item.id);
+    try {
+      const { jiraIssueKey } = await actionItemApi.sendToJira(item.id);
+      setActionItems((prev) =>
+        prev.map((existing) =>
+          existing.id === item.id ? { ...existing, jiraIssueKey } : existing,
+        ),
+      );
+      toast.add({ title: `${jiraIssueKey} 이슈가 생성되었습니다`, type: 'success' });
+    } catch (error) {
+      toast.add({
+        title: 'Jira 이슈 생성 실패',
+        description: error instanceof Error ? error.message : String(error),
+        type: 'error',
+      });
+    } finally {
+      setSendingItemId(null);
+    }
+  };
+
+  const handleShareToSlack = async () => {
+    setSharing(true);
+    try {
+      await meetingApi.shareToSlack(meeting.id);
+      toast.add({ title: 'Slack에 공유했습니다', type: 'success' });
+    } catch (error) {
+      toast.add({
+        title: 'Slack 공유 실패',
+        description: error instanceof Error ? error.message : String(error),
+        type: 'error',
+      });
+    } finally {
+      setSharing(false);
+    }
   };
 
   const folderItems = [
@@ -107,16 +149,28 @@ export function MeetingDetailView({
 
         <TabsContent value="summary">
           <div className="flex flex-col gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-fit"
-              onClick={handleRegenerate}
-              disabled={regenerating || !meeting.transcript}
-            >
-              <Refresh data-icon="inline-start" />
-              {regenerating ? '생성 중...' : '다시 생성'}
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-fit"
+                onClick={handleRegenerate}
+                disabled={regenerating || !meeting.transcript}
+              >
+                <Refresh data-icon="inline-start" />
+                {regenerating ? '생성 중...' : '다시 생성'}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-fit"
+                onClick={handleShareToSlack}
+                disabled={sharing || !meeting.summary}
+              >
+                <Share data-icon="inline-start" />
+                {sharing ? '공유 중...' : 'Slack으로 공유'}
+              </Button>
+            </div>
             <p className="whitespace-pre-wrap text-sm">
               {meeting.summary ?? '아직 요약이 없습니다.'}
             </p>
@@ -134,7 +188,19 @@ export function MeetingDetailView({
                 className="flex items-center justify-between rounded-lg border p-3 text-sm"
               >
                 <span>{item.content}</span>
-                {item.jiraIssueKey && <Badge variant="secondary">{item.jiraIssueKey}</Badge>}
+                {item.jiraIssueKey ? (
+                  <Badge variant="secondary">{item.jiraIssueKey}</Badge>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleSendToJira(item)}
+                    disabled={sendingItemId === item.id}
+                  >
+                    <Send data-icon="inline-start" />
+                    {sendingItemId === item.id ? '전송 중...' : 'Jira로 보내기'}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
