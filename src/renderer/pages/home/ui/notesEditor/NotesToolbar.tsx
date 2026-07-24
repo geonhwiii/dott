@@ -1,0 +1,105 @@
+import type { RefObject } from 'react';
+import { EditorSelection, type Extension } from '@codemirror/state';
+import { type EditorView, keymap } from '@codemirror/view';
+import { Bold } from 'reicon-react/icons/Bold';
+import { Italic } from 'reicon-react/icons/Italic';
+import { List } from 'reicon-react/icons/List';
+import { Link } from 'reicon-react/icons/Link';
+import { Heading1 } from 'lucide-react';
+import { Button } from '@/renderer/shared/ui/button';
+
+function wrapSelection(view: EditorView, marker: string): boolean {
+  view.dispatch(
+    view.state.changeByRange((range) => {
+      if (range.empty) {
+        const cursor = range.from + marker.length;
+        return {
+          changes: { from: range.from, insert: marker + marker },
+          range: EditorSelection.cursor(cursor),
+        };
+      }
+      return {
+        changes: [
+          { from: range.from, insert: marker },
+          { from: range.to, insert: marker },
+        ],
+        range: EditorSelection.range(range.from + marker.length, range.to + marker.length),
+      };
+    }),
+  );
+  view.focus();
+  return true;
+}
+
+function toggleLinePrefix(view: EditorView, prefix: string): boolean {
+  const { state } = view;
+  const line = state.doc.lineAt(state.selection.main.from);
+  const hasPrefix = line.text.startsWith(prefix);
+  view.dispatch({
+    changes: hasPrefix
+      ? { from: line.from, to: line.from + prefix.length, insert: '' }
+      : { from: line.from, insert: prefix },
+  });
+  view.focus();
+  return true;
+}
+
+function insertLink(view: EditorView): boolean {
+  view.dispatch(
+    view.state.changeByRange((range) => {
+      const selected = view.state.sliceDoc(range.from, range.to);
+      const label = selected || '링크 텍스트';
+      const insert = `[${label}](url)`;
+      const urlStart = range.from + label.length + 3;
+      return {
+        changes: { from: range.from, to: range.to, insert },
+        range: EditorSelection.range(urlStart, urlStart + 3),
+      };
+    }),
+  );
+  view.focus();
+  return true;
+}
+
+export const boldCommand = (view: EditorView) => wrapSelection(view, '**');
+export const italicCommand = (view: EditorView) => wrapSelection(view, '*');
+export const headingCommand = (view: EditorView) => toggleLinePrefix(view, '# ');
+export const listCommand = (view: EditorView) => toggleLinePrefix(view, '- ');
+export const linkCommand = (view: EditorView) => insertLink(view);
+
+export const notesKeymap: Extension = keymap.of([
+  { key: 'Mod-b', run: boldCommand },
+  { key: 'Mod-i', run: italicCommand },
+]);
+
+interface NotesToolbarProps {
+  viewRef: RefObject<EditorView | null>;
+}
+
+export function NotesToolbar({ viewRef }: NotesToolbarProps) {
+  const run = (command: (view: EditorView) => boolean) => {
+    const view = viewRef.current;
+    if (!view) return;
+    command(view);
+  };
+
+  return (
+    <div className="mb-2 flex items-center gap-0.5">
+      <Button variant="ghost" size="icon-sm" onClick={() => run(boldCommand)}>
+        <Bold />
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={() => run(italicCommand)}>
+        <Italic />
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={() => run(headingCommand)}>
+        <Heading1 />
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={() => run(listCommand)}>
+        <List />
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={() => run(linkCommand)}>
+        <Link />
+      </Button>
+    </div>
+  );
+}

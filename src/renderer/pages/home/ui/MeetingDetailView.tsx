@@ -4,6 +4,11 @@ import { Refresh } from 'reicon-react/icons/Refresh';
 import { Send } from 'reicon-react/icons/Send';
 import { Share } from 'reicon-react/icons/Share';
 import { Trash } from 'reicon-react/icons/Trash';
+import { Copy } from 'reicon-react/icons/Copy';
+import { Folder as FolderIcon } from 'reicon-react/icons/Folder';
+import { Users } from 'reicon-react/icons/Users';
+import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { Meeting } from '@/renderer/entities/meeting';
 import { meetingApi } from '@/renderer/entities/meeting';
 import type { Folder } from '@/renderer/entities/folder';
@@ -12,7 +17,7 @@ import { recordingSegmentApi, type RecordingSegment } from '@/renderer/entities/
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/renderer/shared/ui/tabs';
 import { Button } from '@/renderer/shared/ui/button';
 import { Badge } from '@/renderer/shared/ui/badge';
-import { Input } from '@/renderer/shared/ui/input';
+import { DateTimePicker } from '@/renderer/shared/ui/date-time-picker';
 import { ScrollArea } from '@/renderer/shared/ui/scroll-area';
 import { toast } from '@/renderer/shared/ui/toast';
 import {
@@ -22,15 +27,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/renderer/shared/ui/select';
-import { SegmentAudioPlayer } from './SegmentAudioPlayer';
+import { AudioPlayerRow } from './AudioPlayerRow';
 import { NotesEditor } from './NotesEditor';
 import { DeleteMeetingDialog } from './DeleteMeetingDialog';
 
-function toDatetimeLocalValue(iso: string): string {
-  const date = new Date(iso);
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
+const summaryMarkdownComponents: Components = {
+  h1: ({ children }) => (
+    <h3 className="mt-4 text-base font-bold text-foreground first:mt-0">{children}</h3>
+  ),
+  h2: ({ children }) => (
+    <h3 className="mt-4 text-base font-bold text-foreground first:mt-0">{children}</h3>
+  ),
+  h3: ({ children }) => <h4 className="mt-3 text-sm font-semibold text-foreground">{children}</h4>,
+  p: ({ children }) => <p className="text-sm leading-relaxed text-foreground">{children}</p>,
+  ul: ({ children }) => (
+    <ul className="flex flex-col gap-1.5 pl-4 text-sm marker:text-muted-foreground">{children}</ul>
+  ),
+  li: ({ children }) => <li className="leading-relaxed text-foreground">{children}</li>,
+  strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+};
 
 interface MeetingDetailViewProps {
   meeting: Meeting;
@@ -82,9 +97,8 @@ export function MeetingDetailView({
     onMeetingUpdated();
   };
 
-  const handleMeetingDateChange = async (value: string) => {
-    if (!value) return;
-    await meetingApi.updateMeetingDate(meeting.id, new Date(value).toISOString());
+  const handleMeetingDateChange = async (isoString: string) => {
+    await meetingApi.updateMeetingDate(meeting.id, isoString);
     onMeetingUpdated();
   };
 
@@ -99,6 +113,12 @@ export function MeetingDetailView({
     await meetingApi.regenerateSummary(meeting.id);
     setRegenerating(false);
     onMeetingUpdated();
+  };
+
+  const handleCopySummary = async () => {
+    if (!meeting.summary) return;
+    await navigator.clipboard.writeText(meeting.summary);
+    toast.add({ title: '요약을 복사했습니다', type: 'success' });
   };
 
   const handleSendToJira = async (item: ActionItem) => {
@@ -145,15 +165,38 @@ export function MeetingDetailView({
 
   return (
     <div className="flex h-full flex-col p-8">
-      <div className="mb-2 flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={onBack}>
+      <div className="mb-4 flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="opacity-60 hover:opacity-100"
+          onClick={onBack}
+        >
           <ArrowLeft />
         </Button>
         <input
-          className="flex-1 rounded px-1 -mx-1 bg-transparent text-lg font-semibold outline-none focus:ring-2 focus:ring-ring"
+          className="flex-1 rounded px-1 -mx-1 bg-transparent text-2xl font-bold outline-none focus:ring-2 focus:ring-ring"
           value={titleDraft}
           onChange={(event) => setTitleDraft(event.target.value)}
           onBlur={handleTitleBlur}
+        />
+        <DeleteMeetingDialog
+          meetingTitle={meeting.title}
+          onConfirm={handleDelete}
+          trigger={
+            <Button variant="ghost" size="icon" className="opacity-60 hover:opacity-100">
+              <Trash />
+            </Button>
+          }
+        />
+      </div>
+
+      <div className="mb-3 flex items-center gap-2 pl-11">
+        <span className="mr-1 text-xs text-muted-foreground">프로퍼티</span>
+        <DateTimePicker
+          variant="ghost"
+          value={meeting.meetingDate ?? meeting.createdAt}
+          onChange={handleMeetingDateChange}
         />
         <Select
           items={folderItems}
@@ -163,7 +206,8 @@ export function MeetingDetailView({
             onMeetingUpdated();
           }}
         >
-          <SelectTrigger size="sm">
+          <SelectTrigger size="sm" className="gap-1.5 border-transparent bg-transparent font-normal hover:bg-muted">
+            <FolderIcon className="size-3.5" />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -174,120 +218,127 @@ export function MeetingDetailView({
             ))}
           </SelectContent>
         </Select>
-        <DeleteMeetingDialog
-          meetingTitle={meeting.title}
-          onConfirm={handleDelete}
-          trigger={
-            <Button variant="ghost" size="icon">
-              <Trash />
-            </Button>
-          }
-        />
+        <div className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm hover:bg-muted">
+          <Users className="size-3.5 text-muted-foreground" />
+          <input
+            className="w-32 bg-transparent outline-none placeholder:text-muted-foreground"
+            placeholder="참석자"
+            value={participantsDraft}
+            onChange={(event) => setParticipantsDraft(event.target.value)}
+            onBlur={handleParticipantsBlur}
+          />
+        </div>
       </div>
 
-      <div className="mb-4 flex items-center gap-3 pl-11 text-sm">
-        <Input
-          type="datetime-local"
-          className="w-fit"
-          value={toDatetimeLocalValue(meeting.meetingDate ?? meeting.createdAt)}
-          onChange={(event) => handleMeetingDateChange(event.target.value)}
-        />
-        <Input
-          placeholder="참석자 (쉼표로 구분)"
-          className="max-w-xs"
-          value={participantsDraft}
-          onChange={(event) => setParticipantsDraft(event.target.value)}
-          onBlur={handleParticipantsBlur}
-        />
-      </div>
+      {segments.length > 0 && (
+        <div className="mb-4 flex items-start gap-2 pl-11">
+          <span className="mr-1 mt-1.5 text-xs text-muted-foreground">오디오</span>
+          <div className="flex flex-1 flex-col gap-2">
+            {segments.map((segment) => (
+              <AudioPlayerRow key={segment.id} segment={segment} />
+            ))}
+          </div>
+        </div>
+      )}
 
       <Tabs
-        defaultValue={meeting.transcript ? 'transcript' : 'notes'}
+        defaultValue={meeting.transcript ? 'overview' : 'notes'}
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList>
-          <TabsTrigger value="transcript">전사</TabsTrigger>
-          <TabsTrigger value="summary">요약</TabsTrigger>
-          <TabsTrigger value="action-items">액션 아이템</TabsTrigger>
+          <TabsTrigger value="overview">개요</TabsTrigger>
           <TabsTrigger value="notes">노트</TabsTrigger>
+          <TabsTrigger value="transcript">대화내용</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="overview" className="min-h-0 flex-1">
+          <ScrollArea className="h-full">
+            <div className="flex flex-col gap-4 pb-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-muted-foreground">요약</h2>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={handleRegenerate}
+                      disabled={regenerating || !meeting.transcript}
+                    >
+                      <Refresh className={regenerating ? 'animate-spin' : ''} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={handleCopySummary}
+                      disabled={!meeting.summary}
+                    >
+                      <Copy />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={handleShareToSlack}
+                      disabled={sharing || !meeting.summary}
+                    >
+                      <Share />
+                    </Button>
+                  </div>
+                </div>
+
+                {meeting.summary ? (
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={summaryMarkdownComponents}>
+                    {meeting.summary}
+                  </ReactMarkdown>
+                ) : (
+                  <p className="text-sm text-muted-foreground">아직 요약이 없습니다.</p>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <h2 className="text-sm font-semibold text-muted-foreground">액션 아이템</h2>
+                <ul className="flex flex-col gap-2">
+                  {actionItems.length === 0 && (
+                    <p className="text-sm text-muted-foreground">아직 액션 아이템이 없습니다.</p>
+                  )}
+                  {actionItems.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between rounded-lg border p-3 text-sm"
+                    >
+                      <span>{item.content}</span>
+                      {item.jiraIssueKey ? (
+                        <Badge variant="secondary">{item.jiraIssueKey}</Badge>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleSendToJira(item)}
+                          disabled={sendingItemId === item.id}
+                        >
+                          <Send data-icon="inline-start" />
+                          {sendingItemId === item.id ? '전송 중...' : 'Jira로 보내기'}
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="notes" className="min-h-0 flex-1">
+          <ScrollArea className="h-full">
+            <NotesEditor key={meeting.id} meetingId={meeting.id} initialContent={meeting.notes ?? ''} />
+          </ScrollArea>
+        </TabsContent>
 
         <TabsContent value="transcript" className="min-h-0 flex-1">
           <ScrollArea className="h-full">
-            {segments.length > 0 && (
-              <div className="mb-4 flex flex-col gap-2">
-                {segments.map((segment) => (
-                  <SegmentAudioPlayer key={segment.id} segment={segment} />
-                ))}
-              </div>
-            )}
             <p className="whitespace-pre-wrap text-sm">
               {meeting.transcript ?? '전사된 내용이 없습니다.'}
             </p>
           </ScrollArea>
-        </TabsContent>
-
-        <TabsContent value="summary">
-          <div className="flex flex-col gap-3">
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={handleRegenerate}
-                disabled={regenerating || !meeting.transcript}
-              >
-                <Refresh data-icon="inline-start" />
-                {regenerating ? '생성 중...' : '다시 생성'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-fit"
-                onClick={handleShareToSlack}
-                disabled={sharing || !meeting.summary}
-              >
-                <Share data-icon="inline-start" />
-                {sharing ? '공유 중...' : 'Slack으로 공유'}
-              </Button>
-            </div>
-            <p className="whitespace-pre-wrap text-sm">
-              {meeting.summary ?? '아직 요약이 없습니다.'}
-            </p>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="action-items">
-          <ul className="flex flex-col gap-2">
-            {actionItems.length === 0 && (
-              <p className="text-sm text-muted-foreground">아직 액션 아이템이 없습니다.</p>
-            )}
-            {actionItems.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between rounded-lg border p-3 text-sm"
-              >
-                <span>{item.content}</span>
-                {item.jiraIssueKey ? (
-                  <Badge variant="secondary">{item.jiraIssueKey}</Badge>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleSendToJira(item)}
-                    disabled={sendingItemId === item.id}
-                  >
-                    <Send data-icon="inline-start" />
-                    {sendingItemId === item.id ? '전송 중...' : 'Jira로 보내기'}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </TabsContent>
-
-        <TabsContent value="notes">
-          <NotesEditor meetingId={meeting.id} initialContent={meeting.notes ?? ''} />
         </TabsContent>
       </Tabs>
     </div>

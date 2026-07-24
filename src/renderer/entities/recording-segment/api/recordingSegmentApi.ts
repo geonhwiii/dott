@@ -28,4 +28,7 @@ export const recordingSegmentApi = {
   readAudio: (segmentId: string): Promise<string | null> => {
     return window.api.recordingSegments.readAudio(segmentId);
   },
+  revealInFolder: (segmentId: string): Promise<void> => {
+    return window.api.recordingSegments.revealInFolder(segmentId);
+  },
 };

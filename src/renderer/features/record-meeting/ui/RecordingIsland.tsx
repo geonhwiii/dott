@@ -3,15 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Mic } from 'reicon-react/icons/Mic';
 import { PauseCircle } from 'reicon-react/icons/PauseCircle';
 import { Stop } from 'reicon-react/icons/Stop';
+import { formatDuration } from '@/renderer/shared/utils/formatDuration';
 import { useRecorderContext } from '../model/RecorderProvider';
-
-function formatElapsed(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60)
-    .toString()
-    .padStart(2, '0');
-  const seconds = (totalSeconds % 60).toString().padStart(2, '0');
-  return `${minutes}:${seconds}`;
-}
 
 export function RecordingIsland() {
   const { state, elapsedSeconds, pause, resume, stop } = useRecorderContext();
@@ -44,7 +37,7 @@ export function RecordingIsland() {
                 animate={state === 'recording' ? { opacity: [1, 0.3, 1] } : { opacity: 1 }}
                 transition={{ duration: 1.2, repeat: Infinity }}
               />
-              <span className="text-xs tabular-nums">{formatElapsed(elapsedSeconds)}</span>
+              <span className="text-xs tabular-nums">{formatDuration(elapsedSeconds)}</span>
               <AnimatePresence>
                 {hovered && (
                   <motion.div

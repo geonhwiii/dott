@@ -1,26 +1,35 @@
 import { useEffect, useRef } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
+import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
+import { markdown } from '@codemirror/lang-markdown';
+import { EditorView } from '@codemirror/view';
 import { meetingApi } from '@/renderer/entities/meeting';
+import { markdownDecorations } from './notesEditor/markdownDecorations';
+import { notesEditorTheme } from './notesEditor/notesEditorTheme';
+import { NotesToolbar, notesKeymap } from './notesEditor/NotesToolbar';
 
 interface NotesEditorProps {
   meetingId: string;
   initialContent: string;
 }
 
+const extensions = [
+  notesKeymap,
+  markdown(),
+  markdownDecorations(),
+  notesEditorTheme,
+  EditorView.lineWrapping,
+];
+
 export function NotesEditor({ meetingId, initialContent }: NotesEditorProps) {
+  const editorRef = useRef<ReactCodeMirrorRef['view'] | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    content: initialContent,
-    onUpdate: ({ editor }) => {
-      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = setTimeout(() => {
-        meetingApi.updateNotes(meetingId, editor.getHTML());
-      }, 800);
-    },
-  });
+  const handleChange = (value: string) => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      meetingApi.updateNotes(meetingId, value);
+    }, 800);
+  };
 
   useEffect(() => {
     return () => {
@@ -29,8 +38,19 @@ export function NotesEditor({ meetingId, initialContent }: NotesEditorProps) {
   }, []);
 
   return (
-    <div className="min-h-[40vh] rounded-lg border p-4">
-      <EditorContent editor={editor} className="prose prose-sm max-w-none focus:outline-none" />
+    <div className="mx-auto flex max-w-[680px] flex-col px-4 py-8">
+      <NotesToolbar viewRef={editorRef} />
+      <CodeMirror
+        value={initialContent}
+        onChange={handleChange}
+        onCreateEditor={(view) => {
+          editorRef.current = view;
+        }}
+        extensions={extensions}
+        theme="none"
+        basicSetup={{ lineNumbers: false, foldGutter: false, highlightActiveLine: false }}
+        placeholder="노트를 입력하세요..."
+      />
     </div>
   );
 }

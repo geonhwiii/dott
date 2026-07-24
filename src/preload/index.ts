@@ -74,6 +74,8 @@ const api = {
       ipcRenderer.invoke('recordingSegments:listForMeeting', meetingId),
     readAudio: (segmentId: string) =>
       ipcRenderer.invoke('recordingSegments:readAudio', segmentId) as Promise<string | null>,
+    revealInFolder: (segmentId: string) =>
+      ipcRenderer.invoke('recordingSegments:revealInFolder', segmentId) as Promise<void>,
   },
   settings: {
     hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,
