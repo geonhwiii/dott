@@ -43,3 +43,15 @@ export function updateMeetingTranscript(meetingId: string, transcript: string): 
     .prepare('UPDATE meetings SET transcript = ?, updated_at = ? WHERE id = ?')
     .run(transcript, new Date().toISOString(), meetingId);
 }
+
+export function updateMeetingSummary(meetingId: string, summary: string): void {
+  getDatabase()
+    .prepare('UPDATE meetings SET summary = ?, updated_at = ? WHERE id = ?')
+    .run(summary, new Date().toISOString(), meetingId);
+}
+
+export function getMeeting(meetingId: string): MeetingRow | undefined {
+  return getDatabase()
+    .prepare('SELECT * FROM meetings WHERE id = ?')
+    .get(meetingId) as MeetingRow | undefined;
+}

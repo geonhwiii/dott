@@ -21,7 +21,22 @@ const api = {
       endedAt: string;
     }) => ipcRenderer.invoke('recording:saveSegment', input) as Promise<void>,
     finish: (meetingId: string) =>
-      ipcRenderer.invoke('recording:finish', meetingId) as Promise<string>,
+      ipcRenderer.invoke('recording:finish', meetingId) as Promise<{
+        transcript: string;
+        summary: string;
+        actionItems: string[];
+      }>,
+  },
+  summary: {
+    regenerate: (meetingId: string) =>
+      ipcRenderer.invoke('summary:regenerate', meetingId) as Promise<{
+        summary: string;
+        actionItems: string[];
+      }>,
+  },
+  actionItems: {
+    listForMeeting: (meetingId: string) =>
+      ipcRenderer.invoke('actionItems:listForMeeting', meetingId),
   },
   settings: {
     hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,

@@ -1,11 +1,13 @@
-import { createMeeting, updateMeetingTranscript } from '../db/meetings';
+import { createMeeting, updateMeetingTranscript, updateMeetingSummary, getMeeting } from '../db/meetings';
 import {
   insertRecordingSegment,
   listSegmentsForMeeting,
   updateSegmentTranscript,
 } from '../db/recordingSegments';
+import { replaceActionItems } from '../db/actionItems';
 import { saveSegmentFile, resolveSegmentPath } from './storage';
 import { transcribeAudioFile } from '../ai/transcribe';
+import { generateSummaryAndActionItems } from '../ai/summarize';
 
 export function startMeeting(): { id: string; title: string } {
   const title = `미팅 ${new Date().toLocaleString('ko-KR')}`;
@@ -30,7 +32,7 @@ export function saveSegment(input: {
   });
 }
 
-export async function finishMeeting(meetingId: string): Promise<string> {
+async function transcribeMeeting(meetingId: string): Promise<string> {
   const segments = listSegmentsForMeeting(meetingId);
 
   const texts: string[] = [];
@@ -47,4 +49,29 @@ export async function finishMeeting(meetingId: string): Promise<string> {
   const transcript = texts.join('\n\n');
   updateMeetingTranscript(meetingId, transcript);
   return transcript;
+}
+
+export async function regenerateSummary(meetingId: string): Promise<{
+  summary: string;
+  actionItems: string[];
+}> {
+  const meeting = getMeeting(meetingId);
+  if (!meeting?.transcript) {
+    throw new Error('전사된 내용이 없습니다');
+  }
+
+  const { summary, actionItems } = await generateSummaryAndActionItems(meeting.transcript);
+  updateMeetingSummary(meetingId, summary);
+  const items = replaceActionItems(meetingId, actionItems);
+  return { summary, actionItems: items.map((item) => item.content) };
+}
+
+export async function finishMeeting(meetingId: string): Promise<{
+  transcript: string;
+  summary: string;
+  actionItems: string[];
+}> {
+  const transcript = await transcribeMeeting(meetingId);
+  const { summary, actionItems } = await regenerateSummary(meetingId);
+  return { transcript, summary, actionItems };
 }
