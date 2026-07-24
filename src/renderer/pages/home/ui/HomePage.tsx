@@ -44,6 +44,11 @@ export function HomePage() {
     [meetings, selectedMeetingId],
   );
 
+  const selectedFolder = useMemo(
+    () => folders.find((folder) => folder.id === selectedFolderId) ?? null,
+    [folders, selectedFolderId],
+  );
+
   const handleCreateMeeting = async (title: string, meetingDate: string) => {
     await meetingApi.createManual(title, meetingDate);
     await refetch();
@@ -98,6 +103,8 @@ export function HomePage() {
             ) : (
               <MeetingList
                 meetings={visibleMeetings}
+                folders={folders}
+                selectedFolder={selectedFolder}
                 loading={meetingsLoading}
                 onSelect={setSelectedMeetingId}
                 onCreateMeeting={handleCreateMeeting}
