@@ -1,4 +1,4 @@
-import type { Meeting } from '../model/types';
+import type { Meeting, MeetingStatus } from '../model/types';
 
 interface MeetingRowDto {
   id: string;
@@ -9,6 +9,8 @@ interface MeetingRowDto {
   notes: string | null;
   meeting_date: string | null;
   participants: string | null;
+  status: MeetingStatus;
+  processing_error: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -23,6 +25,8 @@ function toMeeting(row: MeetingRowDto): Meeting {
     notes: row.notes,
     meetingDate: row.meeting_date,
     participants: row.participants,
+    status: row.status,
+    processingError: row.processing_error,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useVault } from "@/renderer/entities/vault";
 import { useMeetings, meetingApi } from "@/renderer/entities/meeting";
 import { useFolders } from "@/renderer/entities/folder";
@@ -23,8 +23,11 @@ export function HomePage() {
     meetings,
     loading: meetingsLoading,
     refetch,
+    patchMeeting,
   } = useMeetings(vault.path);
-  const { folders, createFolder } = useFolders(vault.path);
+  const { folders, createFolder, renameFolder, deleteFolder } = useFolders(
+    vault.path,
+  );
   const { hasKey, saveKey } = useOpenAiKeyStatus();
   const { nickname, loading: profileLoading, saveNickname } = useProfile();
 
@@ -32,6 +35,21 @@ export function HomePage() {
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(
     null,
   );
+
+  // 전사·요약은 main에서 백그라운드로 진행되므로 상태 변화를 구독해 화면에 반영한다.
+  useEffect(() => {
+    return window.api.recording.onStatusChanged((event) => {
+      if (event.status === "ready") {
+        // 전사/요약 본문까지 새로 받아와야 하므로 전체를 다시 읽는다.
+        refetch();
+        return;
+      }
+      patchMeeting(event.meetingId, {
+        status: event.status,
+        processingError: event.error,
+      });
+    });
+  }, [refetch, patchMeeting]);
 
   const visibleMeetings = useMemo(
     () =>
@@ -51,10 +69,52 @@ export function HomePage() {
     [folders, selectedFolderId],
   );
 
+  const meetingCountByFolderId = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const meeting of meetings) {
+      if (!meeting.folderId) continue;
+      counts.set(meeting.folderId, (counts.get(meeting.folderId) ?? 0) + 1);
+    }
+    return counts;
+  }, [meetings]);
+
   const handleCreateMeeting = async (title: string, meetingDate: string) => {
     await meetingApi.createManual(title, meetingDate);
     await refetch();
   };
+
+  const handleDeleteFolder = async (folderId: string) => {
+    await deleteFolder(folderId);
+    if (selectedFolderId === folderId) setSelectedFolderId(null);
+    // 폴더가 사라지면 그 폴더에 있던 미팅의 folderId도 NULL이 되므로 다시 읽는다.
+    await refetch();
+  };
+
+  const handleMoveMeeting = async (
+    meetingId: string,
+    folderId: string | null,
+  ) => {
+    await meetingApi.updateFolder(meetingId, folderId);
+    patchMeeting(meetingId, { folderId });
+  };
+
+  const handleRenameMeeting = async (meetingId: string, title: string) => {
+    await meetingApi.updateTitle(meetingId, title);
+    patchMeeting(meetingId, { title });
+  };
+
+  const handleDeleteMeeting = async (meetingId: string) => {
+    await meetingApi.delete(meetingId);
+    if (selectedMeetingId === meetingId) setSelectedMeetingId(null);
+    await refetch();
+  };
+
+  const handleNotesSaved = useCallback(
+    (meetingId: string, notes: string) => {
+      patchMeeting(meetingId, { notes });
+    },
+    [patchMeeting],
+  );
 
   if (vaultLoading || hasKey === null || profileLoading) {
     return null;
@@ -73,17 +133,23 @@ export function HomePage() {
   }
 
   return (
-    <RecorderProvider onFinished={refetch}>
+    <RecorderProvider
+      onFinished={refetch}
+      onMeetingStarted={setSelectedMeetingId}
+    >
       <SidebarProvider>
         <AppSidebar
           nickname={nickname}
           folders={folders}
+          meetingCountByFolderId={meetingCountByFolderId}
           selectedFolderId={selectedFolderId}
           onSelectFolder={(folderId) => {
             setSelectedFolderId(folderId);
             setSelectedMeetingId(null);
           }}
           onCreateFolder={createFolder}
+          onRenameFolder={renameFolder}
+          onDeleteFolder={handleDeleteFolder}
           vaultPath={vault.path}
           onChooseVault={chooseVault}
           onSaveOpenAiKey={saveKey}
@@ -111,6 +177,7 @@ export function HomePage() {
                 folders={folders}
                 onBack={() => setSelectedMeetingId(null)}
                 onMeetingUpdated={refetch}
+                onNotesSaved={handleNotesSaved}
               />
             ) : (
               <MeetingList
@@ -120,6 +187,9 @@ export function HomePage() {
                 loading={meetingsLoading}
                 onSelect={setSelectedMeetingId}
                 onCreateMeeting={handleCreateMeeting}
+                onMoveMeeting={handleMoveMeeting}
+                onRenameMeeting={handleRenameMeeting}
+                onDeleteMeeting={handleDeleteMeeting}
               />
             )}
           </div>

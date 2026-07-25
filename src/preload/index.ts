@@ -37,6 +37,9 @@ const api = {
   folders: {
     list: () => ipcRenderer.invoke('folders:list'),
     create: (name: string) => ipcRenderer.invoke('folders:create', name),
+    rename: (input: { folderId: string; name: string }) =>
+      ipcRenderer.invoke('folders:rename', input) as Promise<void>,
+    delete: (folderId: string) => ipcRenderer.invoke('folders:delete', folderId) as Promise<void>,
   },
   recording: {
     start: () => ipcRenderer.invoke('recording:start') as Promise<{ id: string; title: string }>,
@@ -53,11 +56,21 @@ const api = {
       endedAt: string;
     }) => ipcRenderer.invoke('recording:saveSegment', input) as Promise<void>,
     finish: (meetingId: string) =>
-      ipcRenderer.invoke('recording:finish', meetingId) as Promise<{
-        transcript: string;
-        summary: string;
-        actionItems: string[];
-      }>,
+      ipcRenderer.invoke('recording:finish', meetingId) as Promise<void>,
+    onStatusChanged: (
+      callback: (event: {
+        meetingId: string;
+        status: 'recording' | 'processing' | 'ready' | 'failed';
+        error: string | null;
+      }) => void,
+    ) => {
+      const listener = (_event: unknown, payload: Parameters<typeof callback>[0]) =>
+        callback(payload);
+      ipcRenderer.on('recording:statusChanged', listener);
+      return () => {
+        ipcRenderer.removeListener('recording:statusChanged', listener);
+      };
+    },
   },
   summary: {
     regenerate: (meetingId: string) =>

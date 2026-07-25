@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { EditorSelection, type Extension } from '@codemirror/state';
 import { type EditorView, keymap } from '@codemirror/view';
 import { Bold } from 'reicon-react/icons/Bold';
@@ -74,9 +74,10 @@ export const notesKeymap: Extension = keymap.of([
 
 interface NotesToolbarProps {
   viewRef: RefObject<EditorView | null>;
+  status?: ReactNode;
 }
 
-export function NotesToolbar({ viewRef }: NotesToolbarProps) {
+export function NotesToolbar({ viewRef, status }: NotesToolbarProps) {
   const run = (command: (view: EditorView) => boolean) => {
     const view = viewRef.current;
     if (!view) return;
@@ -100,6 +101,9 @@ export function NotesToolbar({ viewRef }: NotesToolbarProps) {
       <Button variant="ghost" size="icon-sm" onClick={() => run(linkCommand)}>
         <Link />
       </Button>
+      {status && (
+        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{status}</span>
+      )}
     </div>
   );
 }

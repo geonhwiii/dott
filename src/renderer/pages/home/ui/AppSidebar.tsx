@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { Plus } from "reicon-react/icons/Plus";
 import { Settings } from "reicon-react/icons/Settings";
+import { Edit } from "reicon-react/icons/Edit";
+import { Trash } from "reicon-react/icons/Trash";
 import { Folder as FolderIcon } from "reicon-react/icons/Folder";
 import { Home5 } from "reicon-react/icons/Home5";
+import { MoreHorizontal } from "lucide-react";
 import type { Folder } from "@/renderer/entities/folder";
 import { RecordButton } from "@/renderer/features/record-meeting";
 import {
@@ -13,32 +17,123 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/renderer/shared/ui/sidebar";
 import { Button } from "@/renderer/shared/ui/button";
 import { Logo } from "@/renderer/shared/ui/logo";
-import { CreateFolderDialog } from "./CreateFolderDialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/renderer/shared/ui/dropdown-menu";
+import { ConfirmDialog } from "@/renderer/shared/ui/confirm-dialog";
+import { PromptDialog } from "@/renderer/shared/ui/prompt-dialog";
 import { SettingsDialog } from "./SettingsDialog";
 
 interface AppSidebarProps {
   nickname: string;
   folders: Folder[];
+  meetingCountByFolderId: Map<string, number>;
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;
   onCreateFolder: (name: string) => Promise<void>;
+  onRenameFolder: (folderId: string, name: string) => Promise<void>;
+  onDeleteFolder: (folderId: string) => Promise<void>;
   vaultPath: string;
   onChooseVault: () => void;
   onSaveOpenAiKey: (key: string) => Promise<void>;
   onSaveNickname: (nickname: string) => Promise<void>;
 }
 
+interface FolderMenuItemProps {
+  folder: Folder;
+  meetingCount: number;
+  isActive: boolean;
+  onSelect: () => void;
+  onRename: (name: string) => Promise<void>;
+  onDelete: () => Promise<void>;
+}
+
+function FolderMenuItem({
+  folder,
+  meetingCount,
+  isActive,
+  onSelect,
+  onRename,
+  onDelete,
+}: FolderMenuItemProps) {
+  // 드롭다운 항목을 누르면 메뉴가 닫히므로 다이얼로그는 바깥에서 제어한다.
+  const [renaming, setRenaming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton isActive={isActive} onClick={onSelect}>
+        <FolderIcon />
+        <span className="flex-1 truncate">{folder.name}</span>
+        <span className="text-xs tabular-nums text-muted-foreground group-hover/menu-item:opacity-0">
+          {meetingCount}
+        </span>
+      </SidebarMenuButton>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <SidebarMenuAction showOnHover>
+              <MoreHorizontal />
+            </SidebarMenuAction>
+          }
+        />
+        <DropdownMenuContent align="start" className="w-auto min-w-40">
+          <DropdownMenuItem
+            onClick={() => setRenaming(true)}
+            className="whitespace-nowrap"
+          >
+            <Edit data-icon="inline-start" />
+            이름 변경
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setDeleting(true)}
+            className="whitespace-nowrap"
+          >
+            <Trash data-icon="inline-start" />
+            삭제
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <PromptDialog
+        title="폴더 이름 변경"
+        label="폴더 이름"
+        initialValue={folder.name}
+        onSubmit={onRename}
+        open={renaming}
+        onOpenChange={setRenaming}
+      />
+      <ConfirmDialog
+        title="폴더 삭제"
+        description={`"${folder.name}" 폴더를 삭제합니다. 안에 있던 미팅은 지워지지 않고 폴더에서만 빠집니다.`}
+        onConfirm={onDelete}
+        open={deleting}
+        onOpenChange={setDeleting}
+      />
+    </SidebarMenuItem>
+  );
+}
+
 export function AppSidebar({
   nickname,
   folders,
+  meetingCountByFolderId,
   selectedFolderId,
   onSelectFolder,
   onCreateFolder,
+  onRenameFolder,
+  onDeleteFolder,
   vaultPath,
   onChooseVault,
   onSaveOpenAiKey,
@@ -68,8 +163,11 @@ export function AppSidebar({
 
           <SidebarGroup>
             <SidebarGroupLabel>폴더</SidebarGroupLabel>
-            <CreateFolderDialog
-              onCreate={onCreateFolder}
+            <PromptDialog
+              title="새 폴더"
+              label="폴더 이름"
+              submitLabel="만들기"
+              onSubmit={onCreateFolder}
               trigger={
                 <SidebarGroupAction>
                   <Plus />
@@ -78,16 +176,21 @@ export function AppSidebar({
             />
             <SidebarMenu>
               {folders.map((folder) => (
-                <SidebarMenuItem key={folder.id}>
-                  <SidebarMenuButton
-                    isActive={selectedFolderId === folder.id}
-                    onClick={() => onSelectFolder(folder.id)}
-                  >
-                    <FolderIcon />
-                    {folder.name}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                <FolderMenuItem
+                  key={folder.id}
+                  folder={folder}
+                  meetingCount={meetingCountByFolderId.get(folder.id) ?? 0}
+                  isActive={selectedFolderId === folder.id}
+                  onSelect={() => onSelectFolder(folder.id)}
+                  onRename={(name) => onRenameFolder(folder.id, name)}
+                  onDelete={() => onDeleteFolder(folder.id)}
+                />
               ))}
+              {folders.length === 0 && (
+                <p className="px-2 py-1 text-xs text-muted-foreground">
+                  폴더가 없습니다
+                </p>
+              )}
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>

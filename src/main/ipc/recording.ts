@@ -1,5 +1,18 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron';
-import { startMeeting, saveSegment, finishMeeting, createUploadedMeeting } from '../recording/service';
+import {
+  startMeeting,
+  saveSegment,
+  processMeeting,
+  createUploadedMeeting,
+  type MeetingStatusEvent,
+} from '../recording/service';
+
+function broadcastStatus(event: MeetingStatusEvent): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window.isDestroyed()) continue;
+    window.webContents.send('recording:statusChanged', event);
+  }
+}
 
 export function registerRecordingIpc(): void {
   ipcMain.handle('recording:start', () => {
@@ -19,7 +32,9 @@ export function registerRecordingIpc(): void {
       return null;
     }
 
-    return createUploadedMeeting(result.filePaths[0]);
+    const meeting = createUploadedMeeting(result.filePaths[0]);
+    void processMeeting(meeting.id, broadcastStatus);
+    return meeting;
   });
 
   ipcMain.handle(
@@ -44,7 +59,9 @@ export function registerRecordingIpc(): void {
     },
   );
 
+  // 전사·요약은 수 분이 걸리므로 renderer를 기다리게 하지 않는다.
+  // 진행 상황은 DB의 status와 'recording:statusChanged' 이벤트로 전달된다.
   ipcMain.handle('recording:finish', (_event, meetingId: string) => {
-    return finishMeeting(meetingId);
+    void processMeeting(meetingId, broadcastStatus);
   });
 }

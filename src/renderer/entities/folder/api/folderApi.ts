@@ -23,4 +23,10 @@ export const folderApi = {
     const row = (await window.api.folders.create(name)) as FolderRowDto;
     return toFolder(row);
   },
+  rename: (folderId: string, name: string): Promise<void> => {
+    return window.api.folders.rename({ folderId, name });
+  },
+  delete: (folderId: string): Promise<void> => {
+    return window.api.folders.delete(folderId);
+  },
 };

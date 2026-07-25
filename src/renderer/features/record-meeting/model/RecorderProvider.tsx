@@ -4,6 +4,7 @@ import { useRecorder, type RecorderState } from './useRecorder';
 interface RecorderContextValue {
   state: RecorderState;
   elapsedSeconds: number;
+  activeMeetingId: string | null;
   start: () => Promise<void>;
   pause: () => Promise<void>;
   resume: () => void;
@@ -14,12 +15,17 @@ interface RecorderContextValue {
 const RecorderContext = createContext<RecorderContextValue | null>(null);
 
 interface RecorderProviderProps {
-  onFinished?: () => void;
+  onMeetingStarted?: (meetingId: string) => void;
+  onFinished?: () => void | Promise<void>;
   children: ReactNode;
 }
 
-export function RecorderProvider({ onFinished, children }: RecorderProviderProps) {
-  const recorder = useRecorder(onFinished);
+export function RecorderProvider({
+  onMeetingStarted,
+  onFinished,
+  children,
+}: RecorderProviderProps) {
+  const recorder = useRecorder({ onMeetingStarted, onFinished });
   return <RecorderContext.Provider value={recorder}>{children}</RecorderContext.Provider>;
 }
 

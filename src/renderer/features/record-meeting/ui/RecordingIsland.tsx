@@ -25,10 +25,10 @@ export function RecordingIsland() {
           onMouseLeave={() => setHovered(false)}
           className="pointer-events-auto flex items-center gap-2 rounded-full bg-neutral-900/90 px-3 py-1.5 text-white shadow-lg backdrop-blur-xl"
         >
-          {state === 'finishing' ? (
+          {state === 'saving' ? (
             <>
               <span className="size-3 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              <span className="text-xs">전사 중...</span>
+              <span className="text-xs">저장 중...</span>
             </>
           ) : (
             <>

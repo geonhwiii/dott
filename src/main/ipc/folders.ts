@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron';
 import { getVaultPath } from '../vault/settings';
-import { listFolders, createFolder } from '../db/folders';
+import { listFolders, createFolder, renameFolder, deleteFolder } from '../db/folders';
 
 export function registerFoldersIpc(): void {
   ipcMain.handle('folders:list', () => {
@@ -10,5 +10,13 @@ export function registerFoldersIpc(): void {
 
   ipcMain.handle('folders:create', (_event, name: string) => {
     return createFolder(name);
+  });
+
+  ipcMain.handle('folders:rename', (_event, input: { folderId: string; name: string }) => {
+    renameFolder(input.folderId, input.name);
+  });
+
+  ipcMain.handle('folders:delete', (_event, folderId: string) => {
+    deleteFolder(folderId);
   });
 }

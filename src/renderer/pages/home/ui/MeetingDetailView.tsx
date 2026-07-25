@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'reicon-react/icons/ArrowLeft';
+import { AlertTriangle } from 'reicon-react/icons/AlertTriangle';
+import { PauseCircle } from 'reicon-react/icons/PauseCircle';
+import { Mic } from 'reicon-react/icons/Mic';
+import { Stop } from 'reicon-react/icons/Stop';
 import { Refresh } from 'reicon-react/icons/Refresh';
 import { Send } from 'reicon-react/icons/Send';
 import { Share } from 'reicon-react/icons/Share';
@@ -27,9 +31,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/renderer/shared/ui/select';
+import { ConfirmDialog } from '@/renderer/shared/ui/confirm-dialog';
+import { formatDuration } from '@/renderer/shared/utils/formatDuration';
+import { useRecorderContext } from '@/renderer/features/record-meeting';
 import { AudioPlayerRow } from './AudioPlayerRow';
 import { NotesEditor } from './NotesEditor';
-import { DeleteMeetingDialog } from './DeleteMeetingDialog';
 
 const summaryMarkdownComponents: Components = {
   h1: ({ children }) => (
@@ -52,6 +58,7 @@ interface MeetingDetailViewProps {
   folders: Folder[];
   onBack: () => void;
   onMeetingUpdated: () => void;
+  onNotesSaved: (meetingId: string, notes: string) => void;
 }
 
 export function MeetingDetailView({
@@ -59,7 +66,12 @@ export function MeetingDetailView({
   folders,
   onBack,
   onMeetingUpdated,
+  onNotesSaved,
 }: MeetingDetailViewProps) {
+  const recorder = useRecorderContext();
+  const isLiveRecording = recorder.activeMeetingId === meeting.id;
+  const isProcessing = meeting.status === 'processing';
+  const isFailed = meeting.status === 'failed';
   const [actionItems, setActionItems] = useState<ActionItem[]>([]);
   const [segments, setSegments] = useState<RecordingSegment[]>([]);
   const [regenerating, setRegenerating] = useState(false);
@@ -106,6 +118,11 @@ export function MeetingDetailView({
     await meetingApi.delete(meeting.id);
     onBack();
     onMeetingUpdated();
+  };
+
+  const handleRetryProcessing = async () => {
+    // main이 상태를 'processing'으로 바꾸고 이벤트로 알려준다.
+    await window.api.recording.finish(meeting.id);
   };
 
   const handleRegenerate = async () => {
@@ -180,8 +197,9 @@ export function MeetingDetailView({
           onChange={(event) => setTitleDraft(event.target.value)}
           onBlur={handleTitleBlur}
         />
-        <DeleteMeetingDialog
-          meetingTitle={meeting.title}
+        <ConfirmDialog
+          title="미팅 삭제"
+          description={`"${meeting.title}"을(를) 삭제하시겠습니까? 녹음 파일과 전사 내용이 모두 삭제되며 되돌릴 수 없습니다.`}
           onConfirm={handleDelete}
           trigger={
             <Button variant="ghost" size="icon" className="opacity-60 hover:opacity-100">
@@ -230,6 +248,56 @@ export function MeetingDetailView({
         </div>
       </div>
 
+      {isLiveRecording ? (
+        <div className="mb-4 flex items-center gap-2 pl-11">
+          <span className="mr-1 text-xs text-muted-foreground">녹음</span>
+          <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+            <span
+              className={`size-2 rounded-full ${
+                recorder.state === 'paused' ? 'bg-muted-foreground' : 'animate-pulse bg-destructive'
+              }`}
+            />
+            <span className="text-sm tabular-nums">
+              {formatDuration(recorder.elapsedSeconds)}
+            </span>
+            {recorder.state === 'recording' ? (
+              <Button variant="ghost" size="icon-sm" onClick={recorder.pause}>
+                <PauseCircle />
+              </Button>
+            ) : (
+              <Button variant="ghost" size="icon-sm" onClick={recorder.resume}>
+                <Mic />
+              </Button>
+            )}
+            <Button variant="ghost" size="icon-sm" onClick={recorder.stop}>
+              <Stop />
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            녹음하면서 아래 노트에 바로 메모할 수 있습니다
+          </span>
+        </div>
+      ) : isProcessing ? (
+        <div className="mb-4 flex items-center gap-2 pl-11">
+          <span className="mr-1 text-xs text-muted-foreground">상태</span>
+          <div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+            <span className="size-3 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+            전사하고 요약하는 중입니다. 끝나면 자동으로 채워집니다.
+          </div>
+        </div>
+      ) : isFailed ? (
+        <div className="mb-4 flex items-center gap-2 pl-11">
+          <span className="mr-1 text-xs text-muted-foreground">상태</span>
+          <div className="flex items-center gap-3 rounded-lg border border-destructive/40 px-3 py-2 text-sm">
+            <AlertTriangle className="size-4 shrink-0 text-destructive" />
+            <span>{meeting.processingError ?? '전사에 실패했습니다.'}</span>
+            <Button variant="outline" size="sm" onClick={handleRetryProcessing}>
+              다시 시도
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {segments.length > 0 && (
         <div className="mb-4 flex items-start gap-2 pl-11">
           <span className="mr-1 mt-1.5 text-xs text-muted-foreground">오디오</span>
@@ -242,7 +310,8 @@ export function MeetingDetailView({
       )}
 
       <Tabs
-        defaultValue={meeting.transcript ? 'overview' : 'notes'}
+        key={meeting.id}
+        defaultValue={!isLiveRecording && meeting.transcript ? 'overview' : 'notes'}
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList>
@@ -289,6 +358,8 @@ export function MeetingDetailView({
                   <ReactMarkdown remarkPlugins={[remarkGfm]} components={summaryMarkdownComponents}>
                     {meeting.summary}
                   </ReactMarkdown>
+                ) : isProcessing ? (
+                  <p className="text-sm text-muted-foreground">요약을 만들고 있습니다…</p>
                 ) : (
                   <p className="text-sm text-muted-foreground">아직 요약이 없습니다.</p>
                 )}
@@ -329,14 +400,21 @@ export function MeetingDetailView({
 
         <TabsContent value="notes" className="min-h-0 flex-1">
           <ScrollArea className="h-full">
-            <NotesEditor key={meeting.id} meetingId={meeting.id} initialContent={meeting.notes ?? ''} />
+            <NotesEditor
+              key={meeting.id}
+              meetingId={meeting.id}
+              initialContent={meeting.notes ?? ''}
+              onSaved={(notes) => onNotesSaved(meeting.id, notes)}
+              autoFocus={isLiveRecording}
+            />
           </ScrollArea>
         </TabsContent>
 
         <TabsContent value="transcript" className="min-h-0 flex-1">
           <ScrollArea className="h-full">
             <p className="whitespace-pre-wrap text-sm">
-              {meeting.transcript ?? '전사된 내용이 없습니다.'}
+              {meeting.transcript ??
+                (isProcessing ? '전사하는 중입니다…' : '전사된 내용이 없습니다.')}
             </p>
           </ScrollArea>
         </TabsContent>

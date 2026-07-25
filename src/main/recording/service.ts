@@ -1,5 +1,12 @@
 import path from 'node:path';
-import { createMeeting, updateMeetingTranscript, updateMeetingSummary, getMeeting } from '../db/meetings';
+import {
+  createMeeting,
+  updateMeetingTranscript,
+  updateMeetingSummary,
+  updateMeetingStatus,
+  getMeeting,
+  type MeetingStatus,
+} from '../db/meetings';
 import {
   insertRecordingSegment,
   listSegmentsForMeeting,
@@ -12,14 +19,14 @@ import { generateSummaryAndActionItems } from '../ai/summarize';
 
 export function startMeeting(): { id: string; title: string } {
   const title = `미팅 ${new Date().toLocaleString('ko-KR')}`;
-  const meeting = createMeeting(title);
+  const meeting = createMeeting(title, 'recording');
   return { id: meeting.id, title: meeting.title };
 }
 
 export function createUploadedMeeting(sourcePath: string): { id: string; title: string } {
   const baseName = path.basename(sourcePath, path.extname(sourcePath));
   const title = baseName || `미팅 ${new Date().toLocaleString('ko-KR')}`;
-  const meeting = createMeeting(title);
+  const meeting = createMeeting(title, 'processing');
 
   const relativePath = copyUploadedAudioFile(meeting.id, 0, sourcePath);
   const now = new Date().toISOString();
@@ -85,12 +92,31 @@ export async function regenerateSummary(meetingId: string): Promise<{
   return { summary, actionItems: items.map((item) => item.content) };
 }
 
-export async function finishMeeting(meetingId: string): Promise<{
-  transcript: string;
-  summary: string;
-  actionItems: string[];
-}> {
-  const transcript = await transcribeMeeting(meetingId);
-  const { summary, actionItems } = await regenerateSummary(meetingId);
-  return { transcript, summary, actionItems };
+export interface MeetingStatusEvent {
+  meetingId: string;
+  status: MeetingStatus;
+  error: string | null;
+}
+
+/**
+ * 전사 → 요약을 백그라운드로 돌리면서 진행 상태를 DB와 renderer 양쪽에 남긴다.
+ * DB에 남기기 때문에 도중에 앱이 꺼져도 어느 미팅이 미완인지 알 수 있다.
+ */
+export async function processMeeting(
+  meetingId: string,
+  notify: (event: MeetingStatusEvent) => void,
+): Promise<void> {
+  updateMeetingStatus(meetingId, 'processing');
+  notify({ meetingId, status: 'processing', error: null });
+
+  try {
+    await transcribeMeeting(meetingId);
+    await regenerateSummary(meetingId);
+    updateMeetingStatus(meetingId, 'ready');
+    notify({ meetingId, status: 'ready', error: null });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    updateMeetingStatus(meetingId, 'failed', message);
+    notify({ meetingId, status: 'failed', error: message });
+  }
 }

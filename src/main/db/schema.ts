@@ -24,6 +24,8 @@ export function applySchema(db: Database.Database): void {
       notes TEXT,
       meeting_date TEXT,
       participants TEXT,
+      status TEXT NOT NULL DEFAULT 'ready',
+      processing_error TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -61,6 +63,8 @@ export function applySchema(db: Database.Database): void {
   migrateMeetingsTable(db);
 
   db.exec('CREATE INDEX IF NOT EXISTS idx_meetings_meeting_date ON meetings(meeting_date);');
+
+  recoverInterruptedMeetings(db);
 }
 
 function migrateMeetingsTable(db: Database.Database): void {
@@ -75,4 +79,24 @@ function migrateMeetingsTable(db: Database.Database): void {
   if (!columnNames.has('participants')) {
     db.exec('ALTER TABLE meetings ADD COLUMN participants TEXT');
   }
+
+  if (!columnNames.has('status')) {
+    db.exec("ALTER TABLE meetings ADD COLUMN status TEXT NOT NULL DEFAULT 'ready'");
+  }
+
+  if (!columnNames.has('processing_error')) {
+    db.exec('ALTER TABLE meetings ADD COLUMN processing_error TEXT');
+  }
+}
+
+/**
+ * 녹음/전사 도중 앱이 종료되면 status가 'recording'/'processing'에 멈춰 있게 된다.
+ * 세그먼트 파일은 이미 디스크에 있으므로 실패로 표시해 사용자가 재시도할 수 있게 한다.
+ */
+function recoverInterruptedMeetings(db: Database.Database): void {
+  db.prepare(
+    `UPDATE meetings
+     SET status = 'failed', processing_error = ?
+     WHERE status IN ('recording', 'processing')`,
+  ).run('앱이 종료되어 처리가 중단되었습니다. 다시 시도해주세요.');
 }

@@ -26,5 +26,21 @@ export function useFolders(vaultPath: string | null) {
     [refetch],
   );
 
-  return { folders, createFolder };
+  const renameFolder = useCallback(
+    async (folderId: string, name: string) => {
+      await folderApi.rename(folderId, name);
+      await refetch();
+    },
+    [refetch],
+  );
+
+  const deleteFolder = useCallback(
+    async (folderId: string) => {
+      await folderApi.delete(folderId);
+      await refetch();
+    },
+    [refetch],
+  );
+
+  return { folders, createFolder, renameFolder, deleteFolder };
 }
