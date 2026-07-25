@@ -146,5 +146,24 @@ export function useRecorder(onFinished?: () => void) {
     onFinished?.();
   }, [stopSegmentAndSave, stopElapsedTimer, onFinished]);
 
-  return { state, elapsedSeconds, start, pause, resume, stop };
+  const uploadAudioFile = useCallback(async () => {
+    try {
+      const meeting = await window.api.recording.pickAudioFile();
+      if (!meeting) return;
+
+      setState('finishing');
+      await window.api.recording.finish(meeting.id);
+      setState('idle');
+      onFinished?.();
+    } catch (error) {
+      setState('idle');
+      toast.add({
+        title: '오디오 파일을 처리할 수 없습니다',
+        description: error instanceof Error ? error.message : String(error),
+        type: 'error',
+      });
+    }
+  }, [onFinished]);
+
+  return { state, elapsedSeconds, start, pause, resume, stop, uploadAudioFile };
 }

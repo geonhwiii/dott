@@ -40,6 +40,11 @@ const api = {
   },
   recording: {
     start: () => ipcRenderer.invoke('recording:start') as Promise<{ id: string; title: string }>,
+    pickAudioFile: () =>
+      ipcRenderer.invoke('recording:pickAudioFile') as Promise<{
+        id: string;
+        title: string;
+      } | null>,
     saveSegment: (input: {
       meetingId: string;
       orderIndex: number;

@@ -4,7 +4,9 @@ import { useMeetings, meetingApi } from "@/renderer/entities/meeting";
 import { useFolders } from "@/renderer/entities/folder";
 import { useProfile } from "@/renderer/entities/profile";
 import { useOpenAiKeyStatus } from "@/renderer/features/manage-settings";
-import { RecorderProvider, RecordingIsland } from "@/renderer/features/record-meeting";
+import { RecorderProvider, RecordingIsland, RecordMenu } from "@/renderer/features/record-meeting";
+import { Plus } from "reicon-react/icons/Plus";
+import { Button } from "@/renderer/shared/ui/button";
 import {
   SidebarProvider,
   SidebarInset,
@@ -88,9 +90,19 @@ export function HomePage() {
           onSaveNickname={saveNickname}
         />
         <SidebarInset className="min-h-0">
-          <div className="app-drag relative flex h-11 shrink-0 items-center">
+          <div className="app-drag relative flex h-11 shrink-0 items-center gap-2 px-2">
             <SidebarTrigger className="app-no-drag size-8" />
             <RecordingIsland />
+            <div className="app-no-drag ml-auto">
+              <RecordMenu
+                trigger={
+                  <Button size="sm">
+                    <Plus data-icon="inline-start" />
+                    기록하기
+                  </Button>
+                }
+              />
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-auto">
             {selectedMeeting ? (

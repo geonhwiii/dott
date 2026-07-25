@@ -1,16 +1,16 @@
-import { Mic } from 'reicon-react/icons/Mic';
+import { Plus } from 'reicon-react/icons/Plus';
 import { Button } from '@/renderer/shared/ui/button';
-import { useRecorderContext } from '../model/RecorderProvider';
+import { RecordMenu } from './RecordMenu';
 
 export function RecordButton() {
-  const { state, start } = useRecorderContext();
-
-  if (state !== 'idle') return null;
-
   return (
-    <Button onClick={start}>
-      <Mic data-icon="inline-start" />
-      녹음 시작
-    </Button>
+    <RecordMenu
+      trigger={
+        <Button>
+          <Plus data-icon="inline-start" />
+          기록하기
+        </Button>
+      }
+    />
   );
 }

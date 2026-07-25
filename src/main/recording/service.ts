@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { createMeeting, updateMeetingTranscript, updateMeetingSummary, getMeeting } from '../db/meetings';
 import {
   insertRecordingSegment,
@@ -5,13 +6,31 @@ import {
   updateSegmentTranscript,
 } from '../db/recordingSegments';
 import { replaceActionItems } from '../db/actionItems';
-import { saveSegmentFile, resolveSegmentPath } from './storage';
+import { saveSegmentFile, copyUploadedAudioFile, resolveSegmentPath } from './storage';
 import { transcribeAudioFile } from '../ai/transcribe';
 import { generateSummaryAndActionItems } from '../ai/summarize';
 
 export function startMeeting(): { id: string; title: string } {
   const title = `미팅 ${new Date().toLocaleString('ko-KR')}`;
   const meeting = createMeeting(title);
+  return { id: meeting.id, title: meeting.title };
+}
+
+export function createUploadedMeeting(sourcePath: string): { id: string; title: string } {
+  const baseName = path.basename(sourcePath, path.extname(sourcePath));
+  const title = baseName || `미팅 ${new Date().toLocaleString('ko-KR')}`;
+  const meeting = createMeeting(title);
+
+  const relativePath = copyUploadedAudioFile(meeting.id, 0, sourcePath);
+  const now = new Date().toISOString();
+  insertRecordingSegment({
+    meetingId: meeting.id,
+    filePath: relativePath,
+    orderIndex: 0,
+    startedAt: now,
+    endedAt: now,
+  });
+
   return { id: meeting.id, title: meeting.title };
 }
 

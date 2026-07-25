@@ -8,6 +8,7 @@ interface RecorderContextValue {
   pause: () => Promise<void>;
   resume: () => void;
   stop: () => Promise<void>;
+  uploadAudioFile: () => Promise<void>;
 }
 
 const RecorderContext = createContext<RecorderContextValue | null>(null);

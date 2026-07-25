@@ -18,6 +18,19 @@ export function saveSegmentFile(meetingId: string, orderIndex: number, bytes: Ui
   return relativePath;
 }
 
+export function copyUploadedAudioFile(
+  meetingId: string,
+  orderIndex: number,
+  sourcePath: string,
+): string {
+  const extension = path.extname(sourcePath) || '.mp3';
+  const relativePath = path.join('recordings', meetingId, `segment-${orderIndex}${extension}`);
+  const absolutePath = path.join(requireVaultPath(), relativePath);
+  fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
+  fs.copyFileSync(sourcePath, absolutePath);
+  return relativePath;
+}
+
 export function resolveSegmentPath(relativePath: string): string {
   return path.join(requireVaultPath(), relativePath);
 }
