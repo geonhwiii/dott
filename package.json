@@ -1,18 +1,26 @@
 {
   "name": "dott",
-  "productName": "dott",
+  "productName": "Dott",
   "version": "1.0.0",
-  "description": "My Electron application description",
+  "description": "Local-first meeting recorder that transcribes and summarizes your meetings, with everything stored in a folder you choose.",
   "main": ".vite/build/main.js",
   "private": true,
   "scripts": {
     "start": "electron-forge start",
+    "typecheck": "tsc --noEmit",
     "package": "electron-forge package",
     "make": "electron-forge make",
     "publish": "electron-forge publish",
     "lint": "eslint --ext .ts,.tsx ."
   },
-  "keywords": [],
+  "keywords": [
+    "electron",
+    "meeting-notes",
+    "transcription",
+    "whisper",
+    "local-first",
+    "markdown"
+  ],
   "author": {
     "name": "geonhwiii",
     "email": "geonhwiii@users.noreply.github.com"
@@ -28,7 +36,9 @@
     "@electron-forge/plugin-auto-unpack-natives": "^7.11.2",
     "@electron-forge/plugin-fuses": "^7.11.2",
     "@electron-forge/plugin-vite": "^7.11.2",
+    "@electron-forge/publisher-github": "^7.11.2",
     "@electron/fuses": "^1.8.0",
+    "@electron/notarize": "^3.1.1",
     "@electron/rebuild": "^3.7.1",
     "@tailwindcss/vite": "^4.0.0",
     "@types/better-sqlite3": "^7.6.13",
@@ -82,5 +92,13 @@
   },
   "trustedDependencies": [
     "unrs-resolver"
-  ]
+  ],
+  "homepage": "https://github.com/geonhwiii/dott",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/geonhwiii/dott.git"
+  },
+  "bugs": {
+    "url": "https://github.com/geonhwiii/dott/issues"
+  }
 }
