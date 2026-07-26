@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/renderer/shared/ui/button';
 import { Input } from '@/renderer/shared/ui/input';
 import { Field, FieldGroup, FieldLabel, FieldDescription } from '@/renderer/shared/ui/field';
+import { useT } from '@/renderer/shared/i18n';
 import { useJiraSettingsStatus } from '../model/useJiraSettingsStatus';
 
 export function JiraSettingsForm() {
+  const t = useT();
   const { hasSettings, saveSettings } = useJiraSettingsStatus();
   const [baseUrl, setBaseUrl] = useState('');
   const [email, setEmail] = useState('');
@@ -33,7 +35,7 @@ export function JiraSettingsForm() {
     <form onSubmit={handleSubmit}>
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="jira-base-url">Jira 사이트 URL</FieldLabel>
+          <FieldLabel htmlFor="jira-base-url">{t('integration.jiraUrl')}</FieldLabel>
           <Input
             id="jira-base-url"
             placeholder="https://yourorg.atlassian.net"
@@ -42,7 +44,7 @@ export function JiraSettingsForm() {
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="jira-email">이메일</FieldLabel>
+          <FieldLabel htmlFor="jira-email">{t('integration.email')}</FieldLabel>
           <Input
             id="jira-email"
             type="email"
@@ -51,7 +53,7 @@ export function JiraSettingsForm() {
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="jira-token">API 토큰</FieldLabel>
+          <FieldLabel htmlFor="jira-token">{t('integration.apiToken')}</FieldLabel>
           <Input
             id="jira-token"
             type="password"
@@ -60,7 +62,7 @@ export function JiraSettingsForm() {
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="jira-project-key">프로젝트 키</FieldLabel>
+          <FieldLabel htmlFor="jira-project-key">{t('integration.projectKey')}</FieldLabel>
           <Input
             id="jira-project-key"
             placeholder="PROJ"
@@ -68,11 +70,11 @@ export function JiraSettingsForm() {
             onChange={(event) => setProjectKey(event.target.value)}
           />
           <FieldDescription>
-            {hasSettings ? '연결됨 — 저장하면 기존 설정을 대체합니다.' : '아직 연결되지 않았습니다.'}
+            {hasSettings ? t('integration.connected') : t('integration.notConnected')}
           </FieldDescription>
         </Field>
         <Button type="submit" size="sm" disabled={saving} className="w-fit">
-          저장
+          {t('common.save')}
         </Button>
       </FieldGroup>
     </form>

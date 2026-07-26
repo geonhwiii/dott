@@ -5,9 +5,11 @@ import { Edit } from "reicon-react/icons/Edit";
 import { Trash } from "reicon-react/icons/Trash";
 import { Folder as FolderIcon } from "reicon-react/icons/Folder";
 import { Home5 } from "reicon-react/icons/Home5";
+import { AlertTriangle } from "reicon-react/icons/AlertTriangle";
 import { MoreHorizontal } from "lucide-react";
 import type { Folder } from "@/renderer/entities/folder";
 import { RecordButton } from "@/renderer/features/record-meeting";
+import { useT, type TranslateFn } from "@/renderer/shared/i18n";
 import {
   Sidebar,
   SidebarContent,
@@ -42,6 +44,7 @@ interface AppSidebarProps {
   onCreateFolder: (name: string) => Promise<void>;
   onRenameFolder: (folderId: string, name: string) => Promise<void>;
   onDeleteFolder: (folderId: string) => Promise<void>;
+  hasOpenAiKey: boolean;
   vaultPath: string;
   onChooseVault: () => void;
   onSaveOpenAiKey: (key: string) => Promise<void>;
@@ -49,6 +52,7 @@ interface AppSidebarProps {
 }
 
 interface FolderMenuItemProps {
+  t: TranslateFn;
   folder: Folder;
   meetingCount: number;
   isActive: boolean;
@@ -58,6 +62,7 @@ interface FolderMenuItemProps {
 }
 
 function FolderMenuItem({
+  t,
   folder,
   meetingCount,
   isActive,
@@ -93,7 +98,7 @@ function FolderMenuItem({
             className="whitespace-nowrap"
           >
             <Edit data-icon="inline-start" />
-            이름 변경
+            {t('common.rename')}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -101,22 +106,22 @@ function FolderMenuItem({
             className="whitespace-nowrap"
           >
             <Trash data-icon="inline-start" />
-            삭제
+            {t('common.delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <PromptDialog
-        title="폴더 이름 변경"
-        label="폴더 이름"
+        title={t('folder.rename')}
+        label={t('folder.name')}
         initialValue={folder.name}
         onSubmit={onRename}
         open={renaming}
         onOpenChange={setRenaming}
       />
       <ConfirmDialog
-        title="폴더 삭제"
-        description={`"${folder.name}" 폴더를 삭제합니다. 안에 있던 미팅은 지워지지 않고 폴더에서만 빠집니다.`}
+        title={t('folder.delete')}
+        description={t('folder.deleteConfirm', { name: folder.name })}
         onConfirm={onDelete}
         open={deleting}
         onOpenChange={setDeleting}
@@ -134,11 +139,14 @@ export function AppSidebar({
   onCreateFolder,
   onRenameFolder,
   onDeleteFolder,
+  hasOpenAiKey,
   vaultPath,
   onChooseVault,
   onSaveOpenAiKey,
   onSaveNickname,
 }: AppSidebarProps) {
+  const t = useT();
+
   return (
     <Sidebar className="app-drag" variant="floating">
       <div className="app-no-drag flex h-full flex-col">
@@ -155,18 +163,18 @@ export function AppSidebar({
                   onClick={() => onSelectFolder(null)}
                 >
                   <Home5 />
-                  전체 미팅
+                  {t('sidebar.allMeetings')}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroup>
 
           <SidebarGroup>
-            <SidebarGroupLabel>폴더</SidebarGroupLabel>
+            <SidebarGroupLabel>{t('sidebar.folders')}</SidebarGroupLabel>
             <PromptDialog
-              title="새 폴더"
-              label="폴더 이름"
-              submitLabel="만들기"
+              title={t('folder.new')}
+              label={t('folder.name')}
+              submitLabel={t('common.create')}
               onSubmit={onCreateFolder}
               trigger={
                 <SidebarGroupAction>
@@ -178,6 +186,7 @@ export function AppSidebar({
               {folders.map((folder) => (
                 <FolderMenuItem
                   key={folder.id}
+                  t={t}
                   folder={folder}
                   meetingCount={meetingCountByFolderId.get(folder.id) ?? 0}
                   isActive={selectedFolderId === folder.id}
@@ -188,13 +197,32 @@ export function AppSidebar({
               ))}
               {folders.length === 0 && (
                 <p className="px-2 py-1 text-xs text-muted-foreground">
-                  폴더가 없습니다
+                  {t('sidebar.noFolders')}
                 </p>
               )}
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter className="p-3">
+          {!hasOpenAiKey && (
+            <SettingsDialog
+              nickname={nickname}
+              hasOpenAiKey={hasOpenAiKey}
+              vaultPath={vaultPath}
+              onChooseVault={onChooseVault}
+              onSaveOpenAiKey={onSaveOpenAiKey}
+              onSaveNickname={onSaveNickname}
+              trigger={
+                <button
+                  type="button"
+                  className="flex items-start gap-2 rounded-lg border p-2 text-left text-xs text-muted-foreground hover:bg-sidebar-accent"
+                >
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <span>{t('sidebar.missingKeyNotice')}</span>
+                </button>
+              }
+            />
+          )}
           <div className="flex items-center gap-2">
             <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-xs font-semibold">
               {nickname.slice(0, 1).toUpperCase()}
@@ -202,6 +230,7 @@ export function AppSidebar({
             <span className="flex-1 truncate text-sm">{nickname}</span>
             <SettingsDialog
               nickname={nickname}
+              hasOpenAiKey={hasOpenAiKey}
               vaultPath={vaultPath}
               onChooseVault={onChooseVault}
               onSaveOpenAiKey={onSaveOpenAiKey}

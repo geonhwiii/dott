@@ -3,6 +3,7 @@ import { Button } from '@/renderer/shared/ui/button';
 import { Input } from '@/renderer/shared/ui/input';
 import { DateTimePicker } from '@/renderer/shared/ui/date-time-picker';
 import { Field, FieldGroup, FieldLabel } from '@/renderer/shared/ui/field';
+import { useT } from '@/renderer/shared/i18n';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ interface CreateMeetingDialogProps {
 }
 
 export function CreateMeetingDialog({ onCreate, trigger }: CreateMeetingDialogProps) {
+  const t = useT();
   const [title, setTitle] = useState('');
   const [meetingDate, setMeetingDate] = useState(() => new Date().toISOString());
   const [open, setOpen] = useState(false);
@@ -33,15 +35,15 @@ export function CreateMeetingDialog({ onCreate, trigger }: CreateMeetingDialogPr
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={trigger}>새 미팅</DialogTrigger>
+      <DialogTrigger render={trigger}>{t('meeting.createTitle')}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>새 미팅</DialogTitle>
+          <DialogTitle>{t('meeting.createTitle')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="meeting-title">제목</FieldLabel>
+              <FieldLabel htmlFor="meeting-title">{t('meeting.title')}</FieldLabel>
               <Input
                 id="meeting-title"
                 value={title}
@@ -50,10 +52,10 @@ export function CreateMeetingDialog({ onCreate, trigger }: CreateMeetingDialogPr
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="meeting-date">날짜</FieldLabel>
+              <FieldLabel htmlFor="meeting-date">{t('meeting.date')}</FieldLabel>
               <DateTimePicker value={meetingDate} onChange={setMeetingDate} />
             </Field>
-            <Button type="submit">만들기</Button>
+            <Button type="submit">{t('common.create')}</Button>
           </FieldGroup>
         </form>
       </DialogContent>

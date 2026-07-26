@@ -7,6 +7,7 @@ import type { VariantProps } from 'class-variance-authority';
 import { Input } from '@/renderer/shared/ui/input';
 import { Calendar } from '@/renderer/shared/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/renderer/shared/ui/popover';
+import { useLocale } from '@/renderer/shared/i18n';
 
 interface DateTimePickerProps {
   value: string;
@@ -28,6 +29,7 @@ function combineDateAndTime(date: Date, time: string): Date {
 }
 
 export function DateTimePicker({ value, onChange, className, variant = 'outline' }: DateTimePickerProps) {
+  const { intl } = useLocale();
   const selectedDate = new Date(value);
   const [open, setOpen] = useState(false);
   const [timeValue, setTimeValue] = useState(() => toTimeValue(selectedDate));
@@ -54,7 +56,7 @@ export function DateTimePicker({ value, onChange, className, variant = 'outline'
         render={
           <Button variant={variant} size="sm" className={cn('justify-start gap-1.5 font-normal', className)}>
             <CalendarIcon className="size-3.5" />
-            {selectedDate.toLocaleDateString('ko-KR', {
+            {selectedDate.toLocaleDateString(intl, {
               year: 'numeric',
               month: 'long',
               day: 'numeric',

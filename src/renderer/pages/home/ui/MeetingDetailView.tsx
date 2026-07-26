@@ -9,6 +9,7 @@ import { Send } from 'reicon-react/icons/Send';
 import { Share } from 'reicon-react/icons/Share';
 import { Trash } from 'reicon-react/icons/Trash';
 import { Copy } from 'reicon-react/icons/Copy';
+import { Download } from 'reicon-react/icons/Download';
 import { Folder as FolderIcon } from 'reicon-react/icons/Folder';
 import { Users } from 'reicon-react/icons/Users';
 import ReactMarkdown, { type Components } from 'react-markdown';
@@ -32,6 +33,7 @@ import {
   SelectValue,
 } from '@/renderer/shared/ui/select';
 import { ConfirmDialog } from '@/renderer/shared/ui/confirm-dialog';
+import { useT } from '@/renderer/shared/i18n';
 import { formatDuration } from '@/renderer/shared/utils/formatDuration';
 import { useRecorderContext } from '@/renderer/features/record-meeting';
 import { AudioPlayerRow } from './AudioPlayerRow';
@@ -53,12 +55,15 @@ const summaryMarkdownComponents: Components = {
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
 };
 
+const COLLAPSED_SEGMENT_COUNT = 3;
+
 interface MeetingDetailViewProps {
   meeting: Meeting;
   folders: Folder[];
   onBack: () => void;
   onMeetingUpdated: () => void;
   onNotesSaved: (meetingId: string, notes: string) => void;
+  onExport: (meetingId: string) => Promise<void>;
 }
 
 export function MeetingDetailView({
@@ -67,7 +72,9 @@ export function MeetingDetailView({
   onBack,
   onMeetingUpdated,
   onNotesSaved,
+  onExport,
 }: MeetingDetailViewProps) {
+  const t = useT();
   const recorder = useRecorderContext();
   const isLiveRecording = recorder.activeMeetingId === meeting.id;
   const isProcessing = meeting.status === 'processing';
@@ -77,13 +84,20 @@ export function MeetingDetailView({
   const [regenerating, setRegenerating] = useState(false);
   const [sendingItemId, setSendingItemId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [showAllSegments, setShowAllSegments] = useState(false);
   const [titleDraft, setTitleDraft] = useState(meeting.title);
   const [participantsDraft, setParticipantsDraft] = useState(meeting.participants ?? '');
 
   useEffect(() => {
     actionItemApi.listForMeeting(meeting.id).then(setActionItems);
     recordingSegmentApi.listForMeeting(meeting.id).then(setSegments);
+    setShowAllSegments(false);
   }, [meeting.id]);
+
+  // 긴 녹음은 10분 단위로 끊겨 세그먼트가 여러 개 생기므로 기본은 접어둔다.
+  const visibleSegments = showAllSegments
+    ? segments
+    : segments.slice(0, COLLAPSED_SEGMENT_COUNT);
 
   useEffect(() => {
     setTitleDraft(meeting.title);
@@ -135,7 +149,7 @@ export function MeetingDetailView({
   const handleCopySummary = async () => {
     if (!meeting.summary) return;
     await navigator.clipboard.writeText(meeting.summary);
-    toast.add({ title: '요약을 복사했습니다', type: 'success' });
+    toast.add({ title: t('overview.summaryCopied'), type: 'success' });
   };
 
   const handleSendToJira = async (item: ActionItem) => {
@@ -147,10 +161,10 @@ export function MeetingDetailView({
           existing.id === item.id ? { ...existing, jiraIssueKey } : existing,
         ),
       );
-      toast.add({ title: `${jiraIssueKey} 이슈가 생성되었습니다`, type: 'success' });
+      toast.add({ title: t('overview.jiraCreated', { key: jiraIssueKey }), type: 'success' });
     } catch (error) {
       toast.add({
-        title: 'Jira 이슈 생성 실패',
+        title: t('overview.jiraFailed'),
         description: error instanceof Error ? error.message : String(error),
         type: 'error',
       });
@@ -163,10 +177,10 @@ export function MeetingDetailView({
     setSharing(true);
     try {
       await meetingApi.shareToSlack(meeting.id);
-      toast.add({ title: 'Slack에 공유했습니다', type: 'success' });
+      toast.add({ title: t('overview.sharedToSlack'), type: 'success' });
     } catch (error) {
       toast.add({
-        title: 'Slack 공유 실패',
+        title: t('overview.slackFailed'),
         description: error instanceof Error ? error.message : String(error),
         type: 'error',
       });
@@ -176,7 +190,7 @@ export function MeetingDetailView({
   };
 
   const folderItems = [
-    { label: '폴더 없음', value: null as string | null },
+    { label: t('folder.none'), value: null as string | null },
     ...folders.map((folder) => ({ label: folder.name, value: folder.id })),
   ];
 
@@ -197,9 +211,18 @@ export function MeetingDetailView({
           onChange={(event) => setTitleDraft(event.target.value)}
           onBlur={handleTitleBlur}
         />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="opacity-60 hover:opacity-100"
+          title={t('meeting.exportMarkdown')}
+          onClick={() => onExport(meeting.id)}
+        >
+          <Download />
+        </Button>
         <ConfirmDialog
-          title="미팅 삭제"
-          description={`"${meeting.title}"을(를) 삭제하시겠습니까? 녹음 파일과 전사 내용이 모두 삭제되며 되돌릴 수 없습니다.`}
+          title={t('meeting.delete')}
+          description={t('meeting.deleteConfirm', { title: meeting.title })}
           onConfirm={handleDelete}
           trigger={
             <Button variant="ghost" size="icon" className="opacity-60 hover:opacity-100">
@@ -210,7 +233,7 @@ export function MeetingDetailView({
       </div>
 
       <div className="mb-3 flex items-center gap-2 pl-11">
-        <span className="mr-1 text-xs text-muted-foreground">프로퍼티</span>
+        <span className="mr-1 text-xs text-muted-foreground">{t('meeting.properties')}</span>
         <DateTimePicker
           variant="ghost"
           value={meeting.meetingDate ?? meeting.createdAt}
@@ -240,7 +263,7 @@ export function MeetingDetailView({
           <Users className="size-3.5 text-muted-foreground" />
           <input
             className="w-32 bg-transparent outline-none placeholder:text-muted-foreground"
-            placeholder="참석자"
+            placeholder={t('meeting.participants')}
             value={participantsDraft}
             onChange={(event) => setParticipantsDraft(event.target.value)}
             onBlur={handleParticipantsBlur}
@@ -250,7 +273,7 @@ export function MeetingDetailView({
 
       {isLiveRecording ? (
         <div className="mb-4 flex items-center gap-2 pl-11">
-          <span className="mr-1 text-xs text-muted-foreground">녹음</span>
+          <span className="mr-1 text-xs text-muted-foreground">{t('record.button')}</span>
           <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
             <span
               className={`size-2 rounded-full ${
@@ -274,25 +297,25 @@ export function MeetingDetailView({
             </Button>
           </div>
           <span className="text-xs text-muted-foreground">
-            녹음하면서 아래 노트에 바로 메모할 수 있습니다
+            {t('meeting.recordingHint')}
           </span>
         </div>
       ) : isProcessing ? (
         <div className="mb-4 flex items-center gap-2 pl-11">
-          <span className="mr-1 text-xs text-muted-foreground">상태</span>
+          <span className="mr-1 text-xs text-muted-foreground">{t('meeting.status')}</span>
           <div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
             <span className="size-3 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
-            전사하고 요약하는 중입니다. 끝나면 자동으로 채워집니다.
+            {t('meeting.processing')}
           </div>
         </div>
       ) : isFailed ? (
         <div className="mb-4 flex items-center gap-2 pl-11">
-          <span className="mr-1 text-xs text-muted-foreground">상태</span>
+          <span className="mr-1 text-xs text-muted-foreground">{t('meeting.status')}</span>
           <div className="flex items-center gap-3 rounded-lg border border-destructive/40 px-3 py-2 text-sm">
             <AlertTriangle className="size-4 shrink-0 text-destructive" />
-            <span>{meeting.processingError ?? '전사에 실패했습니다.'}</span>
+            <span>{meeting.processingError ?? t('record.startFailed')}</span>
             <Button variant="outline" size="sm" onClick={handleRetryProcessing}>
-              다시 시도
+              {t('common.retry')}
             </Button>
           </div>
         </div>
@@ -300,11 +323,29 @@ export function MeetingDetailView({
 
       {segments.length > 0 && (
         <div className="mb-4 flex items-start gap-2 pl-11">
-          <span className="mr-1 mt-1.5 text-xs text-muted-foreground">오디오</span>
+          <span className="mr-1 mt-1.5 text-xs text-muted-foreground">{t('meeting.audio')}</span>
           <div className="flex flex-1 flex-col gap-2">
-            {segments.map((segment) => (
-              <AudioPlayerRow key={segment.id} segment={segment} />
+            {visibleSegments.map((segment, index) => (
+              <AudioPlayerRow
+                key={segment.id}
+                segment={segment}
+                label={segments.length > 1 ? `${index + 1}` : undefined}
+              />
             ))}
+            {segments.length > COLLAPSED_SEGMENT_COUNT && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-fit text-muted-foreground"
+                onClick={() => setShowAllSegments((previous) => !previous)}
+              >
+                {showAllSegments
+                  ? t('meeting.collapseSegments')
+                  : t('meeting.showMoreSegments', {
+                      count: segments.length - COLLAPSED_SEGMENT_COUNT,
+                    })}
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -315,9 +356,9 @@ export function MeetingDetailView({
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList>
-          <TabsTrigger value="overview">개요</TabsTrigger>
-          <TabsTrigger value="notes">노트</TabsTrigger>
-          <TabsTrigger value="transcript">대화내용</TabsTrigger>
+          <TabsTrigger value="overview">{t('tab.overview')}</TabsTrigger>
+          <TabsTrigger value="notes">{t('tab.notes')}</TabsTrigger>
+          <TabsTrigger value="transcript">{t('tab.transcript')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="min-h-0 flex-1">
@@ -325,7 +366,7 @@ export function MeetingDetailView({
             <div className="flex flex-col gap-4 pb-4">
               <div>
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-muted-foreground">요약</h2>
+                  <h2 className="text-sm font-semibold text-muted-foreground">{t('overview.summary')}</h2>
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
@@ -359,17 +400,17 @@ export function MeetingDetailView({
                     {meeting.summary}
                   </ReactMarkdown>
                 ) : isProcessing ? (
-                  <p className="text-sm text-muted-foreground">요약을 만들고 있습니다…</p>
+                  <p className="text-sm text-muted-foreground">{t('meeting.summarizing')}</p>
                 ) : (
-                  <p className="text-sm text-muted-foreground">아직 요약이 없습니다.</p>
+                  <p className="text-sm text-muted-foreground">{t('overview.noSummary')}</p>
                 )}
               </div>
 
               <div className="flex flex-col gap-2">
-                <h2 className="text-sm font-semibold text-muted-foreground">액션 아이템</h2>
+                <h2 className="text-sm font-semibold text-muted-foreground">{t('overview.actionItems')}</h2>
                 <ul className="flex flex-col gap-2">
                   {actionItems.length === 0 && (
-                    <p className="text-sm text-muted-foreground">아직 액션 아이템이 없습니다.</p>
+                    <p className="text-sm text-muted-foreground">{t('overview.noActionItems')}</p>
                   )}
                   {actionItems.map((item) => (
                     <li
@@ -387,7 +428,9 @@ export function MeetingDetailView({
                           disabled={sendingItemId === item.id}
                         >
                           <Send data-icon="inline-start" />
-                          {sendingItemId === item.id ? '전송 중...' : 'Jira로 보내기'}
+                          {sendingItemId === item.id
+                            ? t('overview.sendingToJira')
+                            : t('overview.sendToJira')}
                         </Button>
                       )}
                     </li>
@@ -414,7 +457,7 @@ export function MeetingDetailView({
           <ScrollArea className="h-full">
             <p className="whitespace-pre-wrap text-sm">
               {meeting.transcript ??
-                (isProcessing ? '전사하는 중입니다…' : '전사된 내용이 없습니다.')}
+                (isProcessing ? t('meeting.transcribing') : t('transcript.empty'))}
             </p>
           </ScrollArea>
         </TabsContent>

@@ -1,9 +1,10 @@
 import { getSlackSettings } from '../settings/slackSettings';
+import { t } from '../i18n';
 
 export async function postToSlack(text: string): Promise<void> {
   const settings = getSlackSettings();
   if (!settings) {
-    throw new Error('Slack 설정이 되어있지 않습니다');
+    throw new Error(t('error.slackNotConfigured'));
   }
 
   const response = await fetch(settings.webhookUrl, {
@@ -14,6 +15,6 @@ export async function postToSlack(text: string): Promise<void> {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Slack 전송 실패 (${response.status}): ${errorText}`);
+    throw new Error(t('error.slackRequestFailed', { detail: `${response.status} ${errorText}` }));
   }
 }

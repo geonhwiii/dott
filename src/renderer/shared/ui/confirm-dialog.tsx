@@ -1,4 +1,5 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
+import { useT } from '@/renderer/shared/i18n';
 import { Button } from '@/renderer/shared/ui/button';
 import {
   Dialog,
@@ -26,14 +27,15 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   description,
-  confirmLabel = '삭제',
-  pendingLabel = '삭제 중...',
+  confirmLabel,
+  pendingLabel,
   destructive = true,
   onConfirm,
   trigger,
   open,
   onOpenChange,
 }: ConfirmDialogProps) {
+  const t = useT();
   const [internalOpen, setInternalOpen] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -59,13 +61,13 @@ export function ConfirmDialog({
         </DialogHeader>
         <p className="text-sm text-muted-foreground">{description}</p>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>취소</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>{t('common.cancel')}</DialogClose>
           <Button
             variant={destructive ? 'destructive' : 'default'}
             onClick={handleConfirm}
             disabled={pending}
           >
-            {pending ? pendingLabel : confirmLabel}
+            {pending ? (pendingLabel ?? t('common.deleting')) : (confirmLabel ?? t('common.delete'))}
           </Button>
         </DialogFooter>
       </DialogContent>

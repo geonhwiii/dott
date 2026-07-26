@@ -10,9 +10,10 @@ const SPEEDS = [1, 1.25, 1.5, 2];
 
 interface AudioPlayerRowProps {
   segment: RecordingSegment;
+  label?: string;
 }
 
-export function AudioPlayerRow({ segment }: AudioPlayerRowProps) {
+export function AudioPlayerRow({ segment, label }: AudioPlayerRowProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -70,6 +71,10 @@ export function AudioPlayerRow({ segment }: AudioPlayerRowProps) {
       >
         <track kind="captions" />
       </audio>
+
+      {label && (
+        <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">{label}</span>
+      )}
 
       <Button variant="ghost" size="icon-sm" onClick={togglePlay}>
         {playing ? <PauseCircle /> : <Play />}

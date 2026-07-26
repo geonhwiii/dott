@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getVaultPath } from '../vault/settings';
+import { t } from '../i18n';
 
 function requireVaultPath(): string {
   const vaultPath = getVaultPath();
   if (!vaultPath) {
-    throw new Error('Vault가 선택되지 않았습니다');
+    throw new Error(t('error.vaultNotSet'));
   }
   return vaultPath;
 }

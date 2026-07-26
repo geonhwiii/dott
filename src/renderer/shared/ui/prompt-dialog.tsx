@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactElement } from 'react';
+import { useT } from '@/renderer/shared/i18n';
 import { Button } from '@/renderer/shared/ui/button';
 import { Input } from '@/renderer/shared/ui/input';
 import { Field, FieldGroup, FieldLabel } from '@/renderer/shared/ui/field';
@@ -26,12 +27,13 @@ export function PromptDialog({
   title,
   label,
   initialValue = '',
-  submitLabel = '저장',
+  submitLabel,
   onSubmit,
   trigger,
   open,
   onOpenChange,
 }: PromptDialogProps) {
+  const t = useT();
   const inputId = useId();
   const [internalOpen, setInternalOpen] = useState(false);
   const [value, setValue] = useState(initialValue);
@@ -77,7 +79,7 @@ export function PromptDialog({
               />
             </Field>
             <Button type="submit" disabled={pending}>
-              {submitLabel}
+              {submitLabel ?? t('common.save')}
             </Button>
           </FieldGroup>
         </form>

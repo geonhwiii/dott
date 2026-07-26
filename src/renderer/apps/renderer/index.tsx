@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HomePage } from '@/renderer/pages/home';
+import { I18nProvider } from '@/renderer/shared/i18n';
 import { TooltipProvider } from '@/renderer/shared/ui/tooltip';
 import { Toaster } from '@/renderer/shared/ui/toast';
 import '@/renderer/shared/styles/globals.css';
@@ -12,9 +13,11 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <TooltipProvider>
-      <Toaster />
-      <HomePage />
-    </TooltipProvider>
+    <I18nProvider>
+      <TooltipProvider>
+        <Toaster />
+        <HomePage />
+      </TooltipProvider>
+    </I18nProvider>
   </StrictMode>,
 );

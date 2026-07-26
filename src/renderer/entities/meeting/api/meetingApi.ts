@@ -59,6 +59,13 @@ export const meetingApi = {
   delete: (meetingId: string): Promise<void> => {
     return window.api.meetings.delete(meetingId);
   },
+  /** 저장한 파일 이름을 돌려준다. 사용자가 취소하면 null. */
+  exportMarkdown: (meetingId: string): Promise<string | null> => {
+    return window.api.export.meetingMarkdown(meetingId);
+  },
+  exportAll: (): Promise<number | null> => {
+    return window.api.export.allMeetings();
+  },
   shareToSlack: (meetingId: string): Promise<void> => {
     return window.api.meetings.shareToSlack(meetingId);
   },

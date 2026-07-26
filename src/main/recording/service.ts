@@ -15,17 +15,20 @@ import {
 import { replaceActionItems } from '../db/actionItems';
 import { saveSegmentFile, copyUploadedAudioFile, resolveSegmentPath } from './storage';
 import { transcribeAudioFile } from '../ai/transcribe';
+import { t, currentIntlLocale } from '../i18n';
 import { generateSummaryAndActionItems } from '../ai/summarize';
 
 export function startMeeting(): { id: string; title: string } {
-  const title = `미팅 ${new Date().toLocaleString('ko-KR')}`;
+  const title = t('meeting.defaultTitle', { date: new Date().toLocaleString(currentIntlLocale()) });
   const meeting = createMeeting(title, 'recording');
   return { id: meeting.id, title: meeting.title };
 }
 
 export function createUploadedMeeting(sourcePath: string): { id: string; title: string } {
   const baseName = path.basename(sourcePath, path.extname(sourcePath));
-  const title = baseName || `미팅 ${new Date().toLocaleString('ko-KR')}`;
+  const title =
+    baseName ||
+    t('meeting.defaultTitle', { date: new Date().toLocaleString(currentIntlLocale()) });
   const meeting = createMeeting(title, 'processing');
 
   const relativePath = copyUploadedAudioFile(meeting.id, 0, sourcePath);
@@ -83,7 +86,7 @@ export async function regenerateSummary(meetingId: string): Promise<{
 }> {
   const meeting = getMeeting(meetingId);
   if (!meeting?.transcript) {
-    throw new Error('전사된 내용이 없습니다');
+    throw new Error(t('error.noTranscript'));
   }
 
   const { summary, actionItems } = await generateSummaryAndActionItems(meeting.transcript);

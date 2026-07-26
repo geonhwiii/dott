@@ -24,6 +24,11 @@ const api = {
     shareToSlack: (meetingId: string) =>
       ipcRenderer.invoke('meetings:shareToSlack', meetingId) as Promise<void>,
   },
+  export: {
+    meetingMarkdown: (meetingId: string) =>
+      ipcRenderer.invoke('export:meetingMarkdown', meetingId) as Promise<string | null>,
+    allMeetings: () => ipcRenderer.invoke('export:allMeetings') as Promise<number | null>,
+  },
   permissions: {
     getMicrophoneStatus: () =>
       ipcRenderer.invoke('permissions:getMicrophoneStatus') as Promise<
@@ -99,6 +104,9 @@ const api = {
     hasOpenAiKey: () => ipcRenderer.invoke('settings:hasOpenAiKey') as Promise<boolean>,
     setOpenAiKey: (key: string) =>
       ipcRenderer.invoke('settings:setOpenAiKey', key) as Promise<void>,
+    getLocale: () => ipcRenderer.invoke('settings:getLocale') as Promise<'ko' | 'en'>,
+    setLocale: (locale: string) =>
+      ipcRenderer.invoke('settings:setLocale', locale) as Promise<'ko' | 'en'>,
     getNickname: () => ipcRenderer.invoke('settings:getNickname') as Promise<string | null>,
     setNickname: (nickname: string) =>
       ipcRenderer.invoke('settings:setNickname', nickname) as Promise<void>,

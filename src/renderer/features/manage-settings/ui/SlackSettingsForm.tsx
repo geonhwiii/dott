@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/renderer/shared/ui/button';
 import { Input } from '@/renderer/shared/ui/input';
 import { Field, FieldGroup, FieldLabel, FieldDescription } from '@/renderer/shared/ui/field';
+import { useT } from '@/renderer/shared/i18n';
 import { useSlackSettingsStatus } from '../model/useSlackSettingsStatus';
 
 export function SlackSettingsForm() {
+  const t = useT();
   const { hasSettings, saveSettings } = useSlackSettingsStatus();
   const [webhookUrl, setWebhookUrl] = useState('');
   const [saving, setSaving] = useState(false);
@@ -31,11 +33,11 @@ export function SlackSettingsForm() {
             onChange={(event) => setWebhookUrl(event.target.value)}
           />
           <FieldDescription>
-            {hasSettings ? '연결됨 — 저장하면 기존 설정을 대체합니다.' : '아직 연결되지 않았습니다.'}
+            {hasSettings ? t('integration.connected') : t('integration.notConnected')}
           </FieldDescription>
         </Field>
         <Button type="submit" size="sm" disabled={saving} className="w-fit">
-          저장
+          {t('common.save')}
         </Button>
       </FieldGroup>
     </form>

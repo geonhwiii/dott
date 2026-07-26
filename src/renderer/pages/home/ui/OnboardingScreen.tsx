@@ -4,6 +4,7 @@ import { Button } from '@/renderer/shared/ui/button';
 import { Input } from '@/renderer/shared/ui/input';
 import { Field, FieldGroup, FieldLabel, FieldDescription } from '@/renderer/shared/ui/field';
 import { Logo } from '@/renderer/shared/ui/logo';
+import { useT } from '@/renderer/shared/i18n';
 
 interface OnboardingScreenProps {
   vaultPath: string | null;
@@ -12,11 +13,13 @@ interface OnboardingScreenProps {
 }
 
 export function OnboardingScreen({ vaultPath, onChooseVault, onComplete }: OnboardingScreenProps) {
+  const t = useT();
   const [nickname, setNickname] = useState('');
   const [openAiKey, setOpenAiKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const canSubmit = Boolean(vaultPath && nickname.trim() && openAiKey.trim());
+  // API 키는 선택 사항이다. 녹음과 노트는 키 없이도 동작하고, 전사·요약에만 필요하다.
+  const canSubmit = Boolean(vaultPath && nickname.trim());
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -32,9 +35,9 @@ export function OnboardingScreen({ vaultPath, onChooseVault, onComplete }: Onboa
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size="lg" showWordmark={false} />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Dott에 오신 것을 환영합니다</h1>
+            <h1 className="text-xl font-bold tracking-tight">{t('onboarding.welcome')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              시작하기 전에 몇 가지만 설정해주세요.
+              {t('onboarding.subtitle')}
             </p>
           </div>
         </div>
@@ -42,28 +45,31 @@ export function OnboardingScreen({ vaultPath, onChooseVault, onComplete }: Onboa
         <form onSubmit={handleSubmit}>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="onboarding-nickname">닉네임</FieldLabel>
+              <FieldLabel htmlFor="onboarding-nickname">{t('onboarding.nickname')}</FieldLabel>
               <Input
                 id="onboarding-nickname"
-                placeholder="어떻게 불러드릴까요?"
+                placeholder={t('onboarding.nicknamePlaceholder')}
                 value={nickname}
                 onChange={(event) => setNickname(event.target.value)}
                 autoFocus
               />
-              <FieldDescription>로컬에만 저장되며, 사이드바에 표시됩니다.</FieldDescription>
+              <FieldDescription>{t('onboarding.nicknameHint')}</FieldDescription>
             </Field>
 
             <Field>
-              <FieldLabel>Vault 폴더</FieldLabel>
+              <FieldLabel>{t('onboarding.vault')}</FieldLabel>
               <Button type="button" variant="outline" onClick={onChooseVault} className="w-full">
                 <Folder data-icon="inline-start" />
-                {vaultPath ?? '폴더 선택'}
+                {vaultPath ?? t('onboarding.chooseFolder')}
               </Button>
-              <FieldDescription>회의록과 녹음 파일이 저장될 폴더입니다.</FieldDescription>
+              <FieldDescription>{t('onboarding.vaultHint')}</FieldDescription>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="onboarding-openai-key">OpenAI API 키</FieldLabel>
+              <FieldLabel htmlFor="onboarding-openai-key">
+                {t('onboarding.openAiKey')}{' '}
+                <span className="text-muted-foreground">{t('common.optional')}</span>
+              </FieldLabel>
               <Input
                 id="onboarding-openai-key"
                 type="password"
@@ -71,7 +77,9 @@ export function OnboardingScreen({ vaultPath, onChooseVault, onComplete }: Onboa
                 value={openAiKey}
                 onChange={(event) => setOpenAiKey(event.target.value)}
               />
-              <FieldDescription>녹음 전사와 요약에 사용됩니다.</FieldDescription>
+              <FieldDescription>
+                {t('onboarding.openAiKeyHint')}
+              </FieldDescription>
             </Field>
 
             <Button
@@ -80,7 +88,7 @@ export function OnboardingScreen({ vaultPath, onChooseVault, onComplete }: Onboa
               className="mt-2 border-0 text-white disabled:opacity-40"
               style={{ backgroundImage: 'var(--brand-gradient)' }}
             >
-              {submitting ? '준비하는 중...' : '시작하기'}
+              {submitting ? t('onboarding.preparing') : t('onboarding.start')}
             </Button>
           </FieldGroup>
         </form>

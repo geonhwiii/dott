@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3';
+import { t } from '../i18n';
 
 export function applySchema(db: Database.Database): void {
   db.pragma('foreign_keys = ON');
@@ -98,5 +99,5 @@ function recoverInterruptedMeetings(db: Database.Database): void {
     `UPDATE meetings
      SET status = 'failed', processing_error = ?
      WHERE status IN ('recording', 'processing')`,
-  ).run('앱이 종료되어 처리가 중단되었습니다. 다시 시도해주세요.');
+  ).run(t('error.interrupted'));
 }

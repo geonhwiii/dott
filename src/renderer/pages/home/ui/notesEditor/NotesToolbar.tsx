@@ -6,6 +6,7 @@ import { Italic } from 'reicon-react/icons/Italic';
 import { List } from 'reicon-react/icons/List';
 import { Link } from 'reicon-react/icons/Link';
 import { Heading1 } from 'lucide-react';
+import { useT } from '@/renderer/shared/i18n';
 import { Button } from '@/renderer/shared/ui/button';
 
 function wrapSelection(view: EditorView, marker: string): boolean {
@@ -44,11 +45,11 @@ function toggleLinePrefix(view: EditorView, prefix: string): boolean {
   return true;
 }
 
-function insertLink(view: EditorView): boolean {
+export function insertLink(view: EditorView, placeholder: string): boolean {
   view.dispatch(
     view.state.changeByRange((range) => {
       const selected = view.state.sliceDoc(range.from, range.to);
-      const label = selected || '링크 텍스트';
+      const label = selected || placeholder;
       const insert = `[${label}](url)`;
       const urlStart = range.from + label.length + 3;
       return {
@@ -65,12 +66,24 @@ export const boldCommand = (view: EditorView) => wrapSelection(view, '**');
 export const italicCommand = (view: EditorView) => wrapSelection(view, '*');
 export const headingCommand = (view: EditorView) => toggleLinePrefix(view, '# ');
 export const listCommand = (view: EditorView) => toggleLinePrefix(view, '- ');
-export const linkCommand = (view: EditorView) => insertLink(view);
 
 export const notesKeymap: Extension = keymap.of([
   { key: 'Mod-b', run: boldCommand },
   { key: 'Mod-i', run: italicCommand },
 ]);
+
+/** Mod-s로 디바운스를 기다리지 않고 즉시 저장한다. */
+export function saveKeymap(onSave: () => void): Extension {
+  return keymap.of([
+    {
+      key: 'Mod-s',
+      run: () => {
+        onSave();
+        return true;
+      },
+    },
+  ]);
+}
 
 interface NotesToolbarProps {
   viewRef: RefObject<EditorView | null>;
@@ -78,6 +91,8 @@ interface NotesToolbarProps {
 }
 
 export function NotesToolbar({ viewRef, status }: NotesToolbarProps) {
+  const t = useT();
+
   const run = (command: (view: EditorView) => boolean) => {
     const view = viewRef.current;
     if (!view) return;
@@ -98,7 +113,11 @@ export function NotesToolbar({ viewRef, status }: NotesToolbarProps) {
       <Button variant="ghost" size="icon-sm" onClick={() => run(listCommand)}>
         <List />
       </Button>
-      <Button variant="ghost" size="icon-sm" onClick={() => run(linkCommand)}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => run((view) => insertLink(view, t('notes.linkText')))}
+      >
         <Link />
       </Button>
       {status && (

@@ -1,15 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Search } from 'reicon-react/icons/Search';
 import { Plus } from 'reicon-react/icons/Plus';
 import { Call } from 'reicon-react/icons/Call';
 import { Edit } from 'reicon-react/icons/Edit';
 import { Trash } from 'reicon-react/icons/Trash';
+import { Download } from 'reicon-react/icons/Download';
 import { AlertTriangle } from 'reicon-react/icons/AlertTriangle';
 import { Folder as FolderIcon } from 'reicon-react/icons/Folder';
 import { Home5 } from 'reicon-react/icons/Home5';
 import { MoreHorizontal } from 'lucide-react';
 import type { Meeting } from '@/renderer/entities/meeting';
 import type { Folder } from '@/renderer/entities/folder';
+import { useLocale, useT, type TranslateFn } from '@/renderer/shared/i18n';
+import { useHotkey } from '@/renderer/shared/lib/useHotkey';
 import { Input } from '@/renderer/shared/ui/input';
 import { Button } from '@/renderer/shared/ui/button';
 import { Badge } from '@/renderer/shared/ui/badge';
@@ -37,17 +40,20 @@ interface MeetingListProps {
   onMoveMeeting: (meetingId: string, folderId: string | null) => Promise<void>;
   onRenameMeeting: (meetingId: string, title: string) => Promise<void>;
   onDeleteMeeting: (meetingId: string) => Promise<void>;
+  onExportMeeting: (meetingId: string) => Promise<void>;
 }
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-
-function groupLabel(dateStr: string): string {
-  const date = new Date(dateStr);
-  return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일, ${WEEKDAYS[date.getDay()]}요일`;
+function groupLabel(dateStr: string, locale: string): string {
+  return new Date(dateStr).toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  });
 }
 
-function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+function formatTime(dateStr: string, locale: string): string {
+  return new Date(dateStr).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
 /**
@@ -93,10 +99,13 @@ interface MeetingRowProps {
   folder: Folder | undefined;
   folders: Folder[];
   snippet: string | null;
+  locale: string;
+  t: TranslateFn;
   onSelect: () => void;
   onMove: (folderId: string | null) => Promise<void>;
   onRename: (title: string) => Promise<void>;
   onDelete: () => Promise<void>;
+  onExport: () => Promise<void>;
 }
 
 function MeetingRow({
@@ -104,10 +113,13 @@ function MeetingRow({
   folder,
   folders,
   snippet,
+  locale,
+  t,
   onSelect,
   onMove,
   onRename,
   onDelete,
+  onExport,
 }: MeetingRowProps) {
   // 드롭다운 항목을 누르면 메뉴가 닫히므로 다이얼로그는 바깥에서 제어한다.
   const [renaming, setRenaming] = useState(false);
@@ -125,7 +137,9 @@ function MeetingRow({
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{meeting.title}</span>
-          <span className="truncate text-xs text-muted-foreground">{snippet ?? '나'}</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {snippet ?? t('common.me')}
+          </span>
         </div>
       </button>
 
@@ -137,7 +151,7 @@ function MeetingRow({
           </Badge>
         )}
         <span className="text-xs text-muted-foreground">
-          {formatTime(meeting.meetingDate ?? meeting.createdAt)}
+          {formatTime(meeting.meetingDate ?? meeting.createdAt, locale)}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -155,7 +169,7 @@ function MeetingRow({
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="whitespace-nowrap">
                 <FolderIcon data-icon="inline-start" />
-                폴더로 이동
+                {t('folder.moveTo')}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="w-auto min-w-40">
                 <DropdownMenuItem
@@ -163,7 +177,7 @@ function MeetingRow({
                   className="whitespace-nowrap"
                   disabled={meeting.folderId === null}
                 >
-                  폴더 없음
+                  {t('folder.none')}
                 </DropdownMenuItem>
                 {folders.map((item) => (
                   <DropdownMenuItem
@@ -179,7 +193,11 @@ function MeetingRow({
             </DropdownMenuSub>
             <DropdownMenuItem onClick={() => setRenaming(true)} className="whitespace-nowrap">
               <Edit data-icon="inline-start" />
-              이름 변경
+              {t('common.rename')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onExport} className="whitespace-nowrap">
+              <Download data-icon="inline-start" />
+              {t('meeting.exportMarkdown')}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
@@ -187,23 +205,23 @@ function MeetingRow({
               className="whitespace-nowrap"
             >
               <Trash data-icon="inline-start" />
-              삭제
+              {t('common.delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
       <PromptDialog
-        title="미팅 이름 변경"
-        label="제목"
+        title={t('meeting.rename')}
+        label={t('meeting.title')}
         initialValue={meeting.title}
         onSubmit={onRename}
         open={renaming}
         onOpenChange={setRenaming}
       />
       <ConfirmDialog
-        title="미팅 삭제"
-        description={`"${meeting.title}"을(를) 삭제하시겠습니까? 녹음 파일과 전사 내용이 모두 삭제되며 되돌릴 수 없습니다.`}
+        title={t('meeting.delete')}
+        description={t('meeting.deleteConfirm', { title: meeting.title })}
         onConfirm={onDelete}
         open={deleting}
         onOpenChange={setDeleting}
@@ -222,8 +240,15 @@ export function MeetingList({
   onMoveMeeting,
   onRenameMeeting,
   onDeleteMeeting,
+  onExportMeeting,
 }: MeetingListProps) {
+  const t = useT();
+  const { intl } = useLocale();
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement | null>(null);
+
+  useHotkey('f', () => searchRef.current?.select(), { mod: true, allowInInput: true });
+
   const trimmedQuery = query.trim().toLowerCase();
   const searching = trimmedQuery.length > 0;
 
@@ -244,13 +269,13 @@ export function MeetingList({
   const grouped = useMemo(() => {
     const groups = new Map<string, SearchResult[]>();
     for (const result of results) {
-      const label = groupLabel(result.meeting.meetingDate ?? result.meeting.createdAt);
+      const label = groupLabel(result.meeting.meetingDate ?? result.meeting.createdAt, intl);
       const list = groups.get(label) ?? [];
       list.push(result);
       groups.set(label, list);
     }
     return groups;
-  }, [results]);
+  }, [results, intl]);
 
   const renderRow = ({ meeting, snippet }: SearchResult) => {
     const folder = meeting.folderId ? folderById.get(meeting.folderId) : undefined;
@@ -261,10 +286,13 @@ export function MeetingList({
         folder={folder}
         folders={folders}
         snippet={snippet}
+        locale={intl}
+        t={t}
         onSelect={() => onSelect(meeting.id)}
         onMove={(folderId) => onMoveMeeting(meeting.id, folderId)}
         onRename={(title) => onRenameMeeting(meeting.id, title)}
         onDelete={() => onDeleteMeeting(meeting.id)}
+        onExport={() => onExportMeeting(meeting.id)}
       />
     );
   };
@@ -275,14 +303,17 @@ export function MeetingList({
         <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           {selectedFolder ? <FolderIcon className="size-6" /> : <Home5 className="size-6" />}
         </div>
-        <h1 className="text-3xl font-bold">{selectedFolder ? selectedFolder.name : '전체 미팅'}</h1>
+        <h1 className="text-3xl font-bold">
+          {selectedFolder ? selectedFolder.name : t('sidebar.allMeetings')}
+        </h1>
       </div>
 
       <div className="flex items-center gap-2">
         <div className="relative max-w-sm flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="제목, 노트, 대화 내용 검색"
+            ref={searchRef}
+            placeholder={t('meetingList.searchPlaceholder')}
             className="pl-9"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -293,7 +324,7 @@ export function MeetingList({
           trigger={
             <Button variant="outline" size="sm">
               <Plus data-icon="inline-start" />
-              새 미팅
+              {t('meetingList.newMeeting')}
             </Button>
           }
         />
@@ -303,18 +334,18 @@ export function MeetingList({
         <Empty>
           <EmptyHeader>
             <EmptyTitle>
-              {searching ? '검색 결과가 없습니다' : '아직 미팅이 없습니다'}
+              {searching ? t('meetingList.noResults') : t('meetingList.empty')}
             </EmptyTitle>
             <EmptyDescription>
-              {searching
-                ? '다른 단어로 검색해보세요.'
-                : '녹음을 시작하면 여기에 표시됩니다.'}
+              {searching ? t('meetingList.noResultsHint') : t('meetingList.emptyHint')}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : searching ? (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm text-muted-foreground">{results.length}개 결과</h2>
+          <h2 className="text-sm text-muted-foreground">
+            {t('meetingList.resultCount', { count: results.length })}
+          </h2>
           <ul className="flex flex-col gap-1">{results.map(renderRow)}</ul>
         </div>
       ) : (

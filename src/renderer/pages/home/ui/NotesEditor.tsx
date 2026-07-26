@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { markdown } from '@codemirror/lang-markdown';
 import { EditorView } from '@codemirror/view';
 import { meetingApi } from '@/renderer/entities/meeting';
+import { useLocale, useT } from '@/renderer/shared/i18n';
 import { toast } from '@/renderer/shared/ui/toast';
 import { markdownDecorations } from './notesEditor/markdownDecorations';
 import { notesEditorTheme } from './notesEditor/notesEditorTheme';
-import { NotesToolbar, notesKeymap } from './notesEditor/NotesToolbar';
+import { NotesToolbar, notesKeymap, saveKeymap } from './notesEditor/NotesToolbar';
 
 interface NotesEditorProps {
   meetingId: string;
@@ -19,19 +20,10 @@ type SaveState = 'idle' | 'saving' | 'saved';
 
 const SAVE_DEBOUNCE_MS = 500;
 
-const extensions = [
-  notesKeymap,
-  markdown(),
-  markdownDecorations(),
-  notesEditorTheme,
-  EditorView.lineWrapping,
-];
-
-function formatSavedAt(date: Date): string {
-  return `${date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 저장됨`;
-}
-
 export function NotesEditor({ meetingId, initialContent, onSaved, autoFocus }: NotesEditorProps) {
+  const t = useT();
+  const { intl } = useLocale();
+
   // 마운트 시점 값으로 고정한다. 이 값을 CodeMirror에 넘기는 `value`로 쓰기 때문에,
   // 부모가 리렌더되며 initialContent가 바뀌어도 편집 중인 문서가 통째로 교체되지 않는다.
   // 미팅 전환은 상위의 key={meeting.id} 리마운트로 처리된다.
@@ -76,18 +68,30 @@ export function NotesEditor({ meetingId, initialContent, onSaved, autoFocus }: N
         if (!mountedRef.current) return;
         setSaveState('idle');
         toast.add({
-          title: '노트를 저장하지 못했습니다',
+          title: t('notes.saveFailed'),
           description: error instanceof Error ? error.message : String(error),
           type: 'error',
         });
       });
-  }, [meetingId]);
+  }, [meetingId, t]);
 
   const handleChange = (value: string) => {
     latestValueRef.current = value;
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(flush, SAVE_DEBOUNCE_MS);
   };
+
+  const extensions = useMemo(
+    () => [
+      notesKeymap,
+      saveKeymap(flush),
+      markdown(),
+      markdownDecorations(),
+      notesEditorTheme,
+      EditorView.lineWrapping,
+    ],
+    [flush],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -104,18 +108,18 @@ export function NotesEditor({ meetingId, initialContent, onSaved, autoFocus }: N
     };
   }, [flush]);
 
+  const status =
+    saveState === 'saving'
+      ? t('notes.saving')
+      : saveState === 'saved' && savedAt
+        ? t('notes.savedAt', {
+            time: savedAt.toLocaleTimeString(intl, { hour: '2-digit', minute: '2-digit' }),
+          })
+        : null;
+
   return (
     <div className="mx-auto flex max-w-[680px] flex-col px-4 py-8">
-      <NotesToolbar
-        viewRef={editorRef}
-        status={
-          saveState === 'saving'
-            ? '저장 중…'
-            : saveState === 'saved' && savedAt
-              ? formatSavedAt(savedAt)
-              : null
-        }
-      />
+      <NotesToolbar viewRef={editorRef} status={status} />
       <CodeMirror
         value={initialDoc}
         onChange={handleChange}
@@ -126,7 +130,7 @@ export function NotesEditor({ meetingId, initialContent, onSaved, autoFocus }: N
         theme="none"
         autoFocus={autoFocus}
         basicSetup={{ lineNumbers: false, foldGutter: false, highlightActiveLine: false }}
-        placeholder="노트를 입력하세요..."
+        placeholder={t('notes.placeholder')}
       />
     </div>
   );

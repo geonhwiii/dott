@@ -1,4 +1,7 @@
+import fs from 'node:fs';
 import { ipcMain, dialog, BrowserWindow } from 'electron';
+import { MAX_AUDIO_FILE_BYTES, audioTooLargeError } from '../ai/transcribe';
+import { t } from '../i18n';
 import {
   startMeeting,
   saveSegment,
@@ -24,7 +27,10 @@ export function registerRecordingIpc(): void {
     const result = await dialog.showOpenDialog(window ?? undefined, {
       properties: ['openFile'],
       filters: [
-        { name: '오디오 파일', extensions: ['mp3', 'wav', 'm4a', 'webm', 'ogg', 'aac', 'flac'] },
+        {
+          name: t('record.audioFiles'),
+          extensions: ['mp3', 'wav', 'm4a', 'webm', 'ogg', 'aac', 'flac'],
+        },
       ],
     });
 
@@ -32,7 +38,14 @@ export function registerRecordingIpc(): void {
       return null;
     }
 
-    const meeting = createUploadedMeeting(result.filePaths[0]);
+    const sourcePath = result.filePaths[0];
+    // vault에 복사하기 전에 걸러야 전사 못 할 파일이 쌓이지 않는다.
+    const { size } = fs.statSync(sourcePath);
+    if (size > MAX_AUDIO_FILE_BYTES) {
+      throw audioTooLargeError(sourcePath, size);
+    }
+
+    const meeting = createUploadedMeeting(sourcePath);
     void processMeeting(meeting.id, broadcastStatus);
     return meeting;
   });

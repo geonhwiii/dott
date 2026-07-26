@@ -1,9 +1,10 @@
 import { getJiraSettings } from '../settings/jiraSettings';
+import { t } from '../i18n';
 
 export async function createJiraIssue(content: string): Promise<string> {
   const settings = getJiraSettings();
   if (!settings) {
-    throw new Error('Jira 설정이 되어있지 않습니다');
+    throw new Error(t('error.jiraNotConfigured'));
   }
 
   const auth = Buffer.from(`${settings.email}:${settings.apiToken}`).toString('base64');
@@ -35,7 +36,7 @@ export async function createJiraIssue(content: string): Promise<string> {
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Jira 이슈 생성 실패 (${response.status}): ${text}`);
+    throw new Error(t('error.jiraRequestFailed', { detail: `${response.status} ${text}` }));
   }
 
   const data = (await response.json()) as { key: string };

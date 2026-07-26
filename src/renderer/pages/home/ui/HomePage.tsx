@@ -4,9 +4,17 @@ import { useMeetings, meetingApi } from "@/renderer/entities/meeting";
 import { useFolders } from "@/renderer/entities/folder";
 import { useProfile } from "@/renderer/entities/profile";
 import { useOpenAiKeyStatus } from "@/renderer/features/manage-settings";
-import { RecorderProvider, RecordingIsland, RecordMenu } from "@/renderer/features/record-meeting";
+import {
+  RecorderProvider,
+  RecordingIsland,
+  RecordMenu,
+  useRecorderContext,
+} from "@/renderer/features/record-meeting";
 import { Plus } from "reicon-react/icons/Plus";
 import { Button } from "@/renderer/shared/ui/button";
+import { useT } from "@/renderer/shared/i18n";
+import { useHotkey } from "@/renderer/shared/lib/useHotkey";
+import { toast } from "@/renderer/shared/ui/toast";
 import {
   SidebarProvider,
   SidebarInset,
@@ -17,7 +25,24 @@ import { MeetingList } from "./MeetingList";
 import { MeetingDetailView } from "./MeetingDetailView";
 import { OnboardingScreen } from "./OnboardingScreen";
 
+/** ⌘⇧R로 녹음을 시작하고 정지한다. RecorderProvider 안에서만 쓸 수 있다. */
+function RecordingHotkey(): null {
+  const { state, start, stop } = useRecorderContext();
+
+  useHotkey(
+    "r",
+    () => {
+      if (state === "idle") void start();
+      else if (state === "recording" || state === "paused") void stop();
+    },
+    { mod: true, shift: true, allowInInput: true },
+  );
+
+  return null;
+}
+
 export function HomePage() {
+  const t = useT();
   const { vault, loading: vaultLoading, chooseVault } = useVault();
   const {
     meetings,
@@ -116,17 +141,42 @@ export function HomePage() {
     [patchMeeting],
   );
 
+  const handleExportMeeting = useCallback(
+    async (meetingId: string) => {
+      try {
+        const fileName = await meetingApi.exportMarkdown(meetingId);
+        if (!fileName) return;
+        toast.add({ title: t("meeting.exported", { fileName }), type: "success" });
+      } catch (error) {
+        toast.add({
+          title: t("meeting.exportFailed"),
+          description: error instanceof Error ? error.message : String(error),
+          type: "error",
+        });
+      }
+    },
+    [t],
+  );
+
+  // 상세화면에서 Escape로 목록으로 돌아온다.
+  useHotkey("Escape", () => setSelectedMeetingId(null), {
+    enabled: selectedMeetingId !== null,
+  });
+
   if (vaultLoading || hasKey === null || profileLoading) {
     return null;
   }
 
-  if (!vault.path || !hasKey || !nickname) {
+  // OpenAI 키는 전사·요약에만 필요하다. 없어도 녹음과 노트는 쓸 수 있어야 하므로
+  // 온보딩을 막지 않는다.
+  if (!vault.path || !nickname) {
     return (
       <OnboardingScreen
         vaultPath={vault.path}
         onChooseVault={chooseVault}
         onComplete={async ({ nickname: newNickname, openAiKey }) => {
-          await Promise.all([saveNickname(newNickname), saveKey(openAiKey)]);
+          await saveNickname(newNickname);
+          if (openAiKey) await saveKey(openAiKey);
         }}
       />
     );
@@ -150,11 +200,13 @@ export function HomePage() {
           onCreateFolder={createFolder}
           onRenameFolder={renameFolder}
           onDeleteFolder={handleDeleteFolder}
+          hasOpenAiKey={hasKey}
           vaultPath={vault.path}
           onChooseVault={chooseVault}
           onSaveOpenAiKey={saveKey}
           onSaveNickname={saveNickname}
         />
+        <RecordingHotkey />
         <SidebarInset className="min-h-0">
           <div className="app-drag relative flex h-11 shrink-0 items-center gap-2 px-2">
             <SidebarTrigger className="app-no-drag size-8" />
@@ -164,7 +216,7 @@ export function HomePage() {
                 trigger={
                   <Button size="sm">
                     <Plus data-icon="inline-start" />
-                    기록하기
+                    {t('record.button')}
                   </Button>
                 }
               />
@@ -178,6 +230,7 @@ export function HomePage() {
                 onBack={() => setSelectedMeetingId(null)}
                 onMeetingUpdated={refetch}
                 onNotesSaved={handleNotesSaved}
+                onExport={handleExportMeeting}
               />
             ) : (
               <MeetingList
@@ -190,6 +243,7 @@ export function HomePage() {
                 onMoveMeeting={handleMoveMeeting}
                 onRenameMeeting={handleRenameMeeting}
                 onDeleteMeeting={handleDeleteMeeting}
+                onExportMeeting={handleExportMeeting}
               />
             )}
           </div>

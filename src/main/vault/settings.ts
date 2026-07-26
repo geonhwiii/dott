@@ -5,6 +5,7 @@ import { app } from 'electron';
 interface AppSettings {
   vaultPath: string | null;
   nickname: string | null;
+  locale: string | null;
 }
 
 const settingsFilePath = () => path.join(app.getPath('userData'), 'app-settings.json');
@@ -12,9 +13,9 @@ const settingsFilePath = () => path.join(app.getPath('userData'), 'app-settings.
 function readSettings(): AppSettings {
   try {
     const raw = fs.readFileSync(settingsFilePath(), 'utf-8');
-    return { vaultPath: null, nickname: null, ...JSON.parse(raw) };
+    return { vaultPath: null, nickname: null, locale: null, ...JSON.parse(raw) };
   } catch {
-    return { vaultPath: null, nickname: null };
+    return { vaultPath: null, nickname: null, locale: null };
   }
 }
 
@@ -38,4 +39,12 @@ export function getNickname(): string | null {
 
 export function setNickname(nickname: string): void {
   writeSettings({ nickname });
+}
+
+export function getStoredLocale(): string | null {
+  return readSettings().locale;
+}
+
+export function setStoredLocale(locale: string): void {
+  writeSettings({ locale });
 }

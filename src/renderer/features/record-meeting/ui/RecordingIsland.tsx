@@ -4,9 +4,11 @@ import { Mic } from 'reicon-react/icons/Mic';
 import { PauseCircle } from 'reicon-react/icons/PauseCircle';
 import { Stop } from 'reicon-react/icons/Stop';
 import { formatDuration } from '@/renderer/shared/utils/formatDuration';
+import { useT } from '@/renderer/shared/i18n';
 import { useRecorderContext } from '../model/RecorderProvider';
 
 export function RecordingIsland() {
+  const t = useT();
   const { state, elapsedSeconds, pause, resume, stop } = useRecorderContext();
   const [hovered, setHovered] = useState(false);
 
@@ -28,7 +30,7 @@ export function RecordingIsland() {
           {state === 'saving' ? (
             <>
               <span className="size-3 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              <span className="text-xs">저장 중...</span>
+              <span className="text-xs">{t('record.saving')}</span>
             </>
           ) : (
             <>

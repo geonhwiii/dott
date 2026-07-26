@@ -13,6 +13,12 @@ export function listFolders(): FolderRow[] {
     .all() as FolderRow[];
 }
 
+export function getFolder(folderId: string): FolderRow | undefined {
+  return getDatabase()
+    .prepare('SELECT * FROM folders WHERE id = ?')
+    .get(folderId) as FolderRow | undefined;
+}
+
 export function renameFolder(folderId: string, name: string): void {
   getDatabase().prepare('UPDATE folders SET name = ? WHERE id = ?').run(name, folderId);
 }
